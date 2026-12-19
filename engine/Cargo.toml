@@ -1,0 +1,30 @@
+[package]
+name = "proxy-list"
+version = "2.0.0"
+edition = "2021"
+license = "MIT"
+description = "Aggregated, validated free proxy lists (HTTP/SOCKS4/SOCKS5) published every few hours."
+repository = "https://github.com/mzyui/proxy-list.git"
+
+[[bin]]
+name = "proxy-list"
+path = "src/main.rs"
+
+[dependencies]
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+indexmap = { version = "2", features = ["serde"] }
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "charset", "http2", "system-proxy"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+scraper = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tokio-socks = "0.5"
+webpki-roots = "0.26"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
