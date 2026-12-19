@@ -15,7 +15,7 @@ A clear description of the problem.
 
 ```bash
 # e.g.
-VALIDATE=false PROVIDERS=proxyscrape npm run scrape
+VALIDATE=false PROVIDERS=proxyscrape cargo run --release  # from engine/
 ```
 
 **Which part is affected?**
@@ -34,6 +34,6 @@ paste relevant log lines here
 
 **Environment**
 
-- Node.js version:
+- Rust version (`rustc --version`):
 - OS:
 - Commit / date of the lists:
