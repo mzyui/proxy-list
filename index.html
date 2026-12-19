@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>proxy-list — free HTTP / SOCKS4 / SOCKS5 proxy lists</title>
 <meta name="description" content="Aggregated free proxy lists (HTTP, SOCKS4, SOCKS5), refreshed every 3 hours. Download as txt, JSON or CSV.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="proxy-list — 560k+ free proxies, refreshed every 3 hours">
+<meta property="og:description" content="Free HTTP, SOCKS4 and SOCKS5 proxy lists aggregated from 11 sources. Download as txt, JSON or CSV, no signup.">
+<meta property="og:url" content="https://mzyui.github.io/proxy-list/">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230d1117'/%3E%3Ctext x='50' y='72' font-size='64' font-family='monospace' font-weight='bold' fill='%2358a6ff' text-anchor='middle'%3Ep%3C/text%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #0d1117; --panel: #161b22; --border: #30363d;
@@ -92,6 +98,11 @@
   code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
   footer { margin-top: 48px; color: var(--muted); font-size: .88rem; }
   footer a { color: var(--accent); text-decoration: none; }
+  .head-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .table-wrap { overflow-x: auto; }
+  .table-wrap table { min-width: 520px; }
+  .pre-wrap { position: relative; }
+  .pre-wrap button { position: absolute; top: 10px; right: 10px; }
   .warn {
     border: 1px solid #9e6a03; background: rgba(187,128,9,.12);
     border-radius: 10px; padding: 14px 18px; font-size: .92rem; margin-top: 28px;
@@ -105,6 +116,10 @@
     <p>Aggregated free proxy lists — HTTP, SOCKS4 and SOCKS5 — collected from
        multiple public sources and refreshed every 3 hours.</p>
     <p class="meta" id="meta">Loading latest stats…</p>
+    <div class="head-links">
+      <a class="btn" href="https://github.com/mzyui/proxy-list">★ Star on GitHub</a>
+      <a class="btn" href="https://github.com/mzyui/flx">Check them with flx</a>
+    </div>
   </header>
 
   <section class="stats" id="stats"></section>
@@ -113,19 +128,29 @@
   <div class="cards" id="cards"></div>
 
   <h2>Quick start</h2>
-  <pre><code id="curl"># plain IP:PORT list
+  <div class="pre-wrap">
+    <button class="btn" onclick="copyText(document.getElementById('curl').textContent)">copy</button>
+    <pre><code id="curl"># plain IP:PORT list, every protocol combined
 curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/all.txt
 
-# JSON with metadata (country, anonymity, latency, source)
-curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json</code></pre>
+# per protocol: http.txt / socks4.txt / socks5.txt
+curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/socks5.txt</code></pre>
+  </div>
+  <p class="meta">JSON and CSV sets over 100k entries are split into part files.
+     <code>output/all.json</code> is an index whose <code>metadata.parts</code>
+     lists them — or use the Download all (.zip) buttons above.
+     Per-country and per-anonymity sets live in
+     <a href="https://github.com/mzyui/proxy-list/tree/main/output">output/</a>.</p>
 
   <h2>Sources</h2>
+  <div class="table-wrap">
   <table>
     <thead>
       <tr><th>Provider</th><th>Status</th><th class="num">Collected</th><th class="num">Unique contribution</th></tr>
     </thead>
     <tbody id="providers"><tr><td colspan="4">Loading…</td></tr></tbody>
   </table>
+  </div>
 
   <div class="warn">
     These are public, free, third-party proxies. Availability changes constantly,
@@ -297,6 +322,15 @@ async function downloadAllParts(parts, label, setName) {
   }
 }
 
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Copied");
+  } catch {
+    toast("Copy failed — select the text manually");
+  }
+}
+
 async function copyCurl(paths) {
   const base = "https://raw.githubusercontent.com/mzyui/proxy-list/main/";
   const cmd = paths.map(p => `curl -O ${base}${p}`).join(" && ");
@@ -358,8 +392,11 @@ async function formatRow(set, format, count) {
 async function render() {
   const stats = await getJSON("output/stats.json");
   const updated = new Date(stats.last_updated);
+  const mins = Math.max(0, Math.round((Date.now() - updated) / 60000));
+  const ago = mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
+  const next = new Date(updated.getTime() + 3 * 3600 * 1000);
   document.getElementById("meta").innerHTML =
-    `Last updated <b>${updated.toLocaleString()}</b> · ` +
+    `Last updated <b>${ago}</b> (${updated.toLocaleString()}) · next refresh ~${next.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})} · ` +
     `${stats.sources_ok}/${stats.sources_checked} sources healthy · ` +
     (stats.validated ? "live-validated" : "unvalidated aggregation");
 
