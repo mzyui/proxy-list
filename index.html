@@ -192,20 +192,108 @@ function toast(msg) {
   toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
 }
 
-function triggerDownload(path) {
-  const a = document.createElement("a");
-  a.href = path;
-  a.download = path.split("/").pop();
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+// Browsers block multiple automatic downloads, so "Download all" bundles
+// the parts into a single .zip built client-side (deflate via
+// CompressionStream when available, stored otherwise).
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
 }
 
-async function downloadAllParts(parts, label) {
-  toast(`Downloading ${parts.length} ${label} parts…`);
-  for (const part of parts) {
-    triggerDownload("output/" + part.file);
-    await new Promise(r => setTimeout(r, 400));
+async function deflateRaw(bytes) {
+  if (typeof CompressionStream === "undefined") return null;
+  try {
+    const stream = new Blob([bytes]).stream()
+      .pipeThrough(new CompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch { return null; }
+}
+
+async function zipParts(parts, onProgress) {
+  const encoder = new TextEncoder();
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (let i = 0; i < parts.length; i++) {
+    onProgress(i + 1, parts.length);
+    const res = await fetch("output/" + parts[i].file);
+    if (!res.ok) throw new Error(parts[i].file + " " + res.status);
+    const raw = new Uint8Array(await res.arrayBuffer());
+    const compressed = await deflateRaw(raw);
+    const data = compressed && compressed.length < raw.length ? compressed : raw;
+    const method = data === raw ? 0 : 8;
+    const name = encoder.encode(parts[i].file);
+    const crc = crc32(raw);
+    const header = new DataView(new ArrayBuffer(30));
+    header.setUint32(0, 0x04034b50, true);
+    header.setUint16(4, 20, true);
+    header.setUint16(6, 0x0800, true); // UTF-8 filenames
+    header.setUint16(8, method, true);
+    header.setUint32(14, crc, true);
+    header.setUint32(18, data.length, true);
+    header.setUint32(22, raw.length, true);
+    header.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(header.buffer), name, data);
+    central.push({ name, crc, method, comp: data.length, raw: raw.length, offset });
+    offset += 30 + name.length + data.length;
+  }
+  const centralStart = offset;
+  for (const entry of central) {
+    const header = new DataView(new ArrayBuffer(46));
+    header.setUint32(0, 0x02014b50, true);
+    header.setUint16(4, 20, true);
+    header.setUint16(6, 20, true);
+    header.setUint16(8, 0x0800, true);
+    header.setUint16(10, entry.method, true);
+    header.setUint32(16, entry.crc, true);
+    header.setUint32(20, entry.comp, true);
+    header.setUint32(24, entry.raw, true);
+    header.setUint16(28, entry.name.length, true);
+    header.setUint32(42, entry.offset, true);
+    chunks.push(new Uint8Array(header.buffer), entry.name);
+    offset += 46 + entry.name.length;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, central.length, true);
+  end.setUint16(10, central.length, true);
+  end.setUint32(12, offset - centralStart, true);
+  end.setUint32(16, centralStart, true);
+  chunks.push(new Uint8Array(end.buffer));
+  return new Blob(chunks, { type: "application/zip" });
+}
+
+async function downloadAllParts(parts, label, setName) {
+  const btn = event && event.currentTarget;
+  if (btn) btn.disabled = true;
+  try {
+    const zip = await zipParts(parts, (done, total) =>
+      toast(`Bundling ${label} parts… ${done}/${total}`));
+    const url = URL.createObjectURL(zip);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${setName}-${label.toLowerCase()}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    toast(`${label} zip ready (${fmtSize(zip.size)})`);
+  } catch (err) {
+    toast("Download failed: " + err.message);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -256,7 +344,7 @@ async function formatRow(set, format, count) {
       <span class="fmt">${label}</span>
       <span class="info">${parts.length} parts · ${fmtSize(totalSize)} total</span>
       <span class="acts">
-        <button class="btn" onclick="downloadAllParts(${partsJson}, '${label}')">Download all</button>
+        <button class="btn" onclick="downloadAllParts(${partsJson}, '${label}', '${set}')">Download all (.zip)</button>
         <button class="btn" onclick="copyCurl([${curlPaths}])">curl</button>
       </span>
     </div>
