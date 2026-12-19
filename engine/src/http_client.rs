@@ -157,6 +157,56 @@ impl HttpClient {
         Err(last_error)
     }
 
+    /// GET a large line-oriented body, streaming it chunk by chunk and
+    /// handing each complete line to `on_line`. The whole body is never
+    /// held in memory and MAX_CONTENT_LENGTH does not apply, so lists
+    /// that outgrow the cap keep working. Returns total bytes read.
+    /// No retries once lines have started flowing; a mid-stream failure
+    /// returns Err and the caller keeps whatever lines it already got.
+    pub async fn get_lines<F: FnMut(&str)>(
+        &self,
+        url: &str,
+        opts: &RequestOptions,
+        on_line: &mut F,
+    ) -> Result<u64, String> {
+        self.throttle(url, opts.rate_limit_ms).await;
+        let mut builder = self
+            .client
+            .get(url)
+            .timeout(Duration::from_millis(opts.timeout_ms.max(1) as u64))
+            .header("User-Agent", DEFAULT_UA)
+            .header("Accept", "*/*")
+            .header("Accept-Language", "en-US,en;q=0.9");
+        for (k, v) in &opts.headers {
+            builder = builder.header(k, v);
+        }
+        let mut res = builder.send().await.map_err(|e| error_message(&e))?;
+        let status = res.status().as_u16();
+        if !(200..400).contains(&status) {
+            return Err(format!("Request failed with status code {status}"));
+        }
+        let mut total: u64 = 0;
+        let mut pending: Vec<u8> = Vec::new();
+        loop {
+            let chunk = res.chunk().await.map_err(|e| error_message(&e))?;
+            let Some(chunk) = chunk else { break };
+            total += chunk.len() as u64;
+            pending.extend_from_slice(&chunk);
+            let mut start = 0;
+            for i in 0..pending.len() {
+                if pending[i] == b'\n' {
+                    on_line(&String::from_utf8_lossy(&pending[start..i]));
+                    start = i + 1;
+                }
+            }
+            pending.drain(..start);
+        }
+        if !pending.is_empty() {
+            on_line(&String::from_utf8_lossy(&pending));
+        }
+        Ok(total)
+    }
+
     pub async fn get_text(&self, url: &str, opts: &RequestOptions) -> Result<String, String> {
         let (_, bytes) = self.request(reqwest::Method::GET, url, None, opts).await?;
         Ok(String::from_utf8_lossy(&bytes).into_owned())

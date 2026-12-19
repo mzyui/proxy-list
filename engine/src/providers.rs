@@ -767,26 +767,35 @@ async fn spysone(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger
 /// (about 1.8M lines / 47 MB, with many duplicate entries). Parse the
 /// scheme as the proxy type and deduplicate within the provider so the
 /// rest of the pipeline only sees unique records.
+pub fn parse_rcloak_line(
+    line: &str,
+    seen: &mut std::collections::HashSet<String>,
+    out: &mut Vec<Proxy>,
+) {
+    let Some((scheme, rest)) = line.trim().split_once("://") else {
+        return;
+    };
+    let proxy_type = match scheme {
+        "http" | "https" | "socks4" | "socks5" => scheme,
+        _ => return,
+    };
+    let Some((ip, port)) = rest.rsplit_once(':') else {
+        return;
+    };
+    if !seen.insert(format!("{proxy_type}://{ip}:{port}")) {
+        return;
+    }
+    if let Some(proxy) = build_proxy(ProxyInput::new(ip, port, proxy_type, "rcloak")) {
+        out.push(proxy);
+    }
+}
+
+#[cfg(test)]
 pub fn parse_rcloak(body: &str) -> Vec<Proxy> {
     let mut seen = std::collections::HashSet::new();
     let mut out = Vec::new();
     for line in body.lines() {
-        let Some((scheme, rest)) = line.trim().split_once("://") else {
-            continue;
-        };
-        let proxy_type = match scheme {
-            "http" | "https" | "socks4" | "socks5" => scheme,
-            _ => continue,
-        };
-        let Some((ip, port)) = rest.rsplit_once(':') else {
-            continue;
-        };
-        if !seen.insert(format!("{proxy_type}://{ip}:{port}")) {
-            continue;
-        }
-        if let Some(proxy) = build_proxy(ProxyInput::new(ip, port, proxy_type, "rcloak")) {
-            out.push(proxy);
-        }
+        parse_rcloak_line(line, &mut seen, &mut out);
     }
     out
 }
@@ -799,26 +808,26 @@ async fn rcloak(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>
         .map(|s| s.as_str())
         .unwrap_or("https://rcloak.com/api/proxies/raw?protocol=all");
     let opts = RequestOptions::from_config(config);
-    match http.get_text(url, &opts).await {
-        Ok(body) => {
-            let proxies = parse_rcloak(&body);
-            logger.info(
-                "rcloak fetched",
-                serde_json::json!({
-                    "bytes": body.len(),
-                    "unique": proxies.len(),
-                }),
-            );
-            proxies
-        }
-        Err(message) => {
-            logger.warn(
-                "rcloak request failed",
-                serde_json::json!({ "message": message }),
-            );
-            Vec::new()
-        }
+    // Streamed line by line: the list is tens of MB and growing, so it
+    // must not be buffered whole (it outgrew the 64 MB response cap).
+    let mut seen = std::collections::HashSet::new();
+    let mut proxies = Vec::new();
+    let result = http
+        .get_lines(url, &opts, &mut |line| {
+            parse_rcloak_line(line, &mut seen, &mut proxies);
+        })
+        .await;
+    match result {
+        Ok(bytes) => logger.info(
+            "rcloak fetched",
+            serde_json::json!({ "bytes": bytes, "unique": proxies.len() }),
+        ),
+        Err(message) => logger.warn(
+            "rcloak request failed",
+            serde_json::json!({ "message": message, "unique_so_far": proxies.len() }),
+        ),
     }
+    proxies
 }
 
 #[cfg(test)]
