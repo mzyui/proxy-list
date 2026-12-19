@@ -85,13 +85,29 @@ r = requests.get("https://httpbin.org/ip",
 print(r.json())
 ```
 
-### Node.js
+### Rust
 
-```js
-const res = await fetch('https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json');
-const { proxies, metadata } = await res.json();
-const fast = proxies.filter((p) => p.type === 'socks5' && p.response_time_ms < 1000);
-console.log(fast.length, 'fast socks5 proxies of', metadata.total);
+```rust
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let data: serde_json::Value = reqwest::get(
+        "https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json",
+    )
+    .await?
+    .json()
+    .await?;
+    let fast_socks5: Vec<_> = data["proxies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|p| {
+            p["type"] == "socks5"
+                && p["response_time_ms"].as_u64().is_some_and(|ms| ms < 1000)
+        })
+        .collect();
+    println!("{} fast SOCKS5 proxies", fast_socks5.len());
+    Ok(())
+}
 ```
 
 ## Proxy types
