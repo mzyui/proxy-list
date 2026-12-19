@@ -136,6 +136,9 @@ pub fn generate_readme() -> Result<String, String> {
 Free HTTP / SOCKS4 / SOCKS5 proxies, aggregated from {sources_label} public sources
 and refreshed every 3 hours.
 
+**[Download page](https://{owner}.github.io/proxy-list/)** — browse counts and
+grab the lists as txt, JSON or CSV.
+
 </div>
 
 ---
