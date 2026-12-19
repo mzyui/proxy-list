@@ -33,7 +33,7 @@
   .stat .num { font-size: 1.7rem; font-weight: 700; }
   .stat .label { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
   h2 { font-size: 1.3rem; margin: 36px 0 14px; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(430px, 100%), 1fr)); gap: 12px; }
   .card {
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 10px; padding: 18px;
@@ -50,9 +50,35 @@
   a.btn:hover { border-color: var(--accent); color: var(--accent); }
   a.btn.primary { background: #238636; border-color: #238636; color: #fff; }
   a.btn.primary:hover { background: #2ea043; color: #fff; }
-  .parts { margin-top: 10px; font-size: .85rem; color: var(--muted); }
-  .parts a { color: var(--accent); text-decoration: none; }
-  .parts a:hover { text-decoration: underline; }
+  .dl { margin-top: 12px; }
+  .dl-row {
+    display: flex; align-items: center; gap: 8px; padding: 8px 0;
+    border-top: 1px solid var(--border);
+  }
+  .dl-row .fmt { font-weight: 700; width: 44px; flex: none; }
+  .dl-row .info { color: var(--muted); font-size: .85rem; flex: 1; min-width: 0; }
+  .dl-row .acts { display: flex; gap: 6px; flex: none; }
+  button.btn {
+    display: inline-block; padding: 6px 12px; border-radius: 6px;
+    border: 1px solid var(--border); color: var(--text);
+    font-size: .88rem; font-weight: 600; background: #21262d; cursor: pointer;
+    font-family: inherit;
+  }
+  button.btn:hover { border-color: var(--accent); color: var(--accent); }
+  .part-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px 52px; }
+  .part-grid a {
+    font-size: .82rem; color: var(--accent); text-decoration: none;
+    border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px;
+    background: #0d1117;
+  }
+  .part-grid a:hover { border-color: var(--accent); }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #238636; color: #fff; padding: 10px 20px; border-radius: 8px;
+    font-size: .92rem; font-weight: 600; opacity: 0; pointer-events: none;
+    transition: opacity .25s;
+  }
+  .toast.show { opacity: 1; }
   table { width: 100%; border-collapse: collapse; font-size: .92rem; }
   th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
   th { color: var(--muted); font-weight: 600; }
@@ -85,7 +111,6 @@
 
   <h2>Download</h2>
   <div class="cards" id="cards"></div>
-  <p class="parts" id="split-note"></p>
 
   <h2>Quick start</h2>
   <pre><code id="curl"># plain IP:PORT list
@@ -114,6 +139,7 @@ curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json<
     · Updated every 3 hours — please cache locally instead of polling.
   </footer>
 </div>
+<div class="toast" id="toast"></div>
 
 <script>
 const fmt = n => (n ?? 0).toLocaleString("en-US");
@@ -144,6 +170,103 @@ async function partsFor(set, format) {
   } catch { return null; }
 }
 
+const sizeCache = new Map();
+async function fileSize(path) {
+  if (!sizeCache.has(path)) {
+    sizeCache.set(path, fetch(path, { method: "HEAD" })
+      .then(r => Number(r.headers.get("content-length")) || null)
+      .catch(() => null));
+  }
+  return sizeCache.get(path);
+}
+const fmtSize = n => n == null ? "" :
+  n >= 1e6 ? (n / 1e6).toFixed(1) + " MB" :
+  n >= 1e3 ? (n / 1e3).toFixed(1) + " KB" : n + " B";
+
+let toastTimer;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function triggerDownload(path) {
+  const a = document.createElement("a");
+  a.href = path;
+  a.download = path.split("/").pop();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function downloadAllParts(parts, label) {
+  toast(`Downloading ${parts.length} ${label} parts…`);
+  for (const part of parts) {
+    triggerDownload("output/" + part.file);
+    await new Promise(r => setTimeout(r, 400));
+  }
+}
+
+async function copyCurl(paths) {
+  const base = "https://raw.githubusercontent.com/mzyui/proxy-list/main/";
+  const cmd = paths.map(p => `curl -O ${base}${p}`).join(" && ");
+  try {
+    await navigator.clipboard.writeText(cmd);
+    toast("curl command copied");
+  } catch {
+    toast("Copy failed — select the command manually");
+  }
+}
+
+async function formatRow(set, format, count) {
+  const label = format.toUpperCase();
+  if (format === "txt") {
+    const size = await fileSize(`${set}.txt`);
+    return `
+      <div class="dl-row">
+        <span class="fmt">${label}</span>
+        <span class="info">${fmt(count)} proxies · ${fmtSize(size)}</span>
+        <span class="acts">
+          <a class="btn primary" href="${set}.txt" download>Download</a>
+          <button class="btn" onclick="copyCurl(['${set}.txt'])">curl</button>
+        </span>
+      </div>`;
+  }
+  const parts = await partsFor(set, format);
+  if (!parts) {
+    const size = await fileSize(`output/${set}.${format}`);
+    return `
+      <div class="dl-row">
+        <span class="fmt">${label}</span>
+        <span class="info">${fmt(count)} proxies · ${fmtSize(size)}</span>
+        <span class="acts">
+          <a class="btn" href="output/${set}.${format}" download>Download</a>
+          <button class="btn" onclick="copyCurl(['output/${set}.${format}'])">curl</button>
+        </span>
+      </div>`;
+  }
+  const sizes = await Promise.all(parts.map(p => fileSize("output/" + p.file)));
+  const totalSize = sizes.reduce((a, b) => a + (b || 0), 0);
+  const partsJson = JSON.stringify(parts).replace(/"/g, "&quot;");
+  const curlPaths = parts.map(p => `'output/${p.file}'`).join(",");
+  return `
+    <div class="dl-row">
+      <span class="fmt">${label}</span>
+      <span class="info">${parts.length} parts · ${fmtSize(totalSize)} total</span>
+      <span class="acts">
+        <button class="btn" onclick="downloadAllParts(${partsJson}, '${label}')">Download all</button>
+        <button class="btn" onclick="copyCurl([${curlPaths}])">curl</button>
+      </span>
+    </div>
+    <div class="part-grid">
+      ${parts.map((p, i) =>
+        `<a href="output/${p.file}" download title="${fmt(p.total)} proxies">part ${i + 1} · ${fmtSize(sizes[i])}</a>`
+      ).join("")}
+    </div>`;
+}
+
 async function render() {
   const stats = await getJSON("output/stats.json");
   const updated = new Date(stats.last_updated);
@@ -163,36 +286,18 @@ async function render() {
   ).join("");
 
   const counts = { all: stats.unique_total, ...byType };
-  let anySplit = false;
   const cards = [];
   for (const set of SETS) {
-    const [jsonParts, csvParts] = await Promise.all([
-      partsFor(set.name, "json"), partsFor(set.name, "csv"),
-    ]);
-    if (jsonParts) anySplit = true;
-    const partLinks = (parts, label) => parts
-      ? `<div class="parts">${label} parts: ` + parts.map((p, i) =>
-          `<a href="output/${p.file}" download>${i + 1}</a>`).join(" · ") + `</div>`
-      : "";
+    const rows = await Promise.all(["txt", "json", "csv"]
+      .map(f => formatRow(set.name, f, counts[set.name])));
     cards.push(`
       <div class="card">
         <h3>${set.title}</h3>
         <div class="count">${fmt(counts[set.name])} proxies · ${set.desc}</div>
-        <div class="btns">
-          <a class="btn primary" href="${set.name}.txt" download>.txt</a>
-          <a class="btn" href="output/${set.name}.json" download>.json</a>
-          <a class="btn" href="output/${set.name}.csv" download>.csv</a>
-        </div>
-        ${partLinks(jsonParts, "JSON")}
-        ${partLinks(csvParts, "CSV")}
+        <div class="dl">${rows.join("")}</div>
       </div>`);
   }
   document.getElementById("cards").innerHTML = cards.join("");
-  if (anySplit) {
-    document.getElementById("split-note").textContent =
-      "Large JSON/CSV sets are split into 100,000-entry part files; " +
-      "the .json/.csv button downloads the index listing the parts.";
-  }
 
   const providers = [...(stats.providers || [])]
     .sort((a, b) => (b.unique || 0) - (a.unique || 0));
