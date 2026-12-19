@@ -318,6 +318,7 @@ async function downloadAllParts(parts, label, setName) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
+    countDownload();
     toast(`${label} zip ready (${fmtSize(zip.size)})`);
   } catch (err) {
     toast("Download failed: " + err.message);
@@ -393,6 +394,33 @@ async function formatRow(set, format, count) {
     </div>`;
 }
 
+// Download counter via countapi.mileshilliard.com (no account; counts
+// download clicks on this page only, starting from when it was added).
+const COUNTER = "https://countapi.mileshilliard.com/api/v1";
+const COUNTER_KEY = "mzyui-proxy-list-downloads";
+async function loadDownloadCount() {
+  try {
+    const res = await fetch(`${COUNTER}/get/${COUNTER_KEY}`);
+    const data = await res.json();
+    document.getElementById("dl-count").textContent = fmt(data.value ?? 0);
+  } catch {
+    document.getElementById("dl-count").textContent = "—";
+  }
+}
+function countDownload() {
+  fetch(`${COUNTER}/hit/${COUNTER_KEY}`)
+    .then(r => r.json())
+    .then(data => {
+      const el = document.getElementById("dl-count");
+      if (el && data.value != null) el.textContent = fmt(data.value);
+    })
+    .catch(() => {});
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[download]");
+  if (a) countDownload();
+});
+
 async function render() {
   const stats = await getJSON("output/stats.json");
   const updated = new Date(stats.last_updated);
@@ -417,7 +445,9 @@ async function render() {
     [byType.socks4, "socks4"],
   ].map(([n, label]) =>
     `<div class="stat"><div class="num">${fmt(n)}</div><div class="label">${label}</div></div>`
-  ).join("");
+  ).join("") +
+  `<div class="stat"><div class="num" id="dl-count">…</div><div class="label">downloads from this site</div></div>`;
+  loadDownloadCount();
 
   const counts = { all: stats.unique_total, ...byType };
   const cards = [];
