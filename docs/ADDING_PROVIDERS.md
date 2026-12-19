@@ -1,77 +1,57 @@
 # Adding a proxy provider
 
-A provider is a module in `engine/src/providers/` that exports:
+A provider is a fetch function in `engine/src/providers.rs` plus an entry in
+the dispatch match and `KNOWN_PROVIDERS`. It receives the provider config, the
+shared HTTP client and the logger, and returns validated proxy records.
 
-```js
-module.exports = { name: 'my-source', fetch };
-```
+## 1. Write the fetch function
 
-where `fetch(config, ctx)` resolves to an array of validated proxy records.
-
-## 1. Write the module
-
-```js
-// engine/src/providers/my-source.js
-'use strict';
-
-const http = require('../utils/http-client');
-const { parseProxyLines } = require('../utils/safe-parse');
-const { buildProxy } = require('../utils/validators');
-
-/**
- * Fetch proxies from my-source.
- * @param {object} config Provider configuration from providers.json.
- * @param {{logger: import('winston').Logger}} ctx Runtime context.
- * @returns {Promise<import('../core/types').Proxy[]>} Collected proxies.
- */
-async function fetch(config, ctx) {
-  const out = [];
-  for (const [type, url] of Object.entries(config.endpoints || {})) {
-    try {
-      const body = await http.get(url, {
-        timeout: config.timeout,
-        retries: config.retries,
-        rateLimitMs: config.rateLimit.minIntervalMs,
-      });
-      for (const { ip, port } of parseProxyLines(body)) {
-        const proxy = buildProxy({ ip, port, type, source: 'my-source' });
-        if (proxy) out.push(proxy);   // buildProxy returns null on invalid input
-      }
-    } catch (err) {
-      ctx.logger.warn('my-source endpoint failed', { type, message: err.message });
+```rust
+async fn my_source(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
+    let mut out = Vec::new();
+    let opts = RequestOptions::from_config(config);
+    if let Some(endpoints) = &config.endpoints {
+        for (proxy_type, url) in endpoints {
+            match http.get_text(url, &opts).await {
+                Ok(body) => parse_plaintext(&body, proxy_type, "my-source", &mut out),
+                Err(message) => {
+                    logger.warn(
+                        "my-source endpoint failed",
+                        serde_json::json!({ "type": proxy_type, "message": message }),
+                    );
+                }
+            }
+        }
     }
-  }
-  return out;
+    out
 }
-
-module.exports = { name: 'my-source', fetch };
 ```
 
 Rules:
 
-- **Never throw for a single bad URL.** Catch, log via `ctx.logger`, continue.
-  Throwing from `fetch` marks the whole provider failed in `stats.json`.
-- **Always go through `buildProxy()`.** Never push a raw scraped object.
-- **Always use `utils/http-client`.** It provides the timeout, retry/backoff,
-  per-host throttling and the correct User-Agent. Do not import `axios` directly.
-- **Never `eval` scraped content.** Add a decoder to `engine/src/utils/safe-parse.js`
-  with unit tests instead.
-- **Bound your loops** with `config.maxPages`.
+- **Never fail the whole provider for a single bad URL.** Catch, log, continue.
+- **Always go through `build_proxy()`.** Never push a raw scraped record.
+- **Always use `HttpClient`.** It provides the timeout, retry/backoff,
+  per-host throttling and the correct User-Agent.
+- **Never evaluate scraped content as code.** Add a decoder to
+  `src/safe_parse.rs` with unit tests instead.
+- **Bound your loops** with `config.max_pages`.
+
+Keep parsing in a pure function (body in, proxies out) so it can be unit
+tested without the network, like `parse_proxynova` or `parse_geonode`.
 
 ## 2. Register it
 
-`engine/src/providers/index.js`:
-
-```js
-for (const mod of [
-  require('./github-raw'),
-  require('./my-source'),   // ← add here
-]) {
-```
+In `engine/src/providers.rs`: add the name to `KNOWN_PROVIDERS` and a match
+arm in `fetch_provider`.
 
 ## 3. Configure it
 
-`engine/src/config/providers.json`:
+`engine/config/providers.json`:
 
 ```json
 {
@@ -88,39 +68,28 @@ for (const mod of [
 }
 ```
 
-`name` must match the module's `name`. `type` is one of `api`, `plaintext`,
+`name` must match the registered provider. `type` is one of `api`, `plaintext`,
 `web_scrape`. Optional keys: `baseUrl`, `maxPages`, `sites`, `selectors`,
-`_comment`. The joi schema in `src/config/index.js` rejects unknown keys — extend
-it if you need a new field.
+`_comment`. Unknown keys are rejected — extend `ProviderConfig` in
+`src/config.rs` if you need a new field.
 
 ## 4. Scraping HTML tables
 
-Use the helpers instead of hand-rolling cheerio:
+Use the helpers instead of hand-rolling selectors:
 
-```js
-const { extractTable, headerIndex } = require('../utils/table');
-
-const { header, rows } = extractTable(html, 'table.table');
-const iPort = headerIndex(header, ['port']);
+```rust
+let table = extract_table(html, "table.table");
+let i_port = header_index(&table.header, &["port"]);
 ```
 
-`headerIndex` matches on lowercase substrings and returns `-1` when absent, so
-always guard before indexing.
+`header_index` matches on lowercase substrings and returns `-1` when absent,
+so always guard before indexing (`cell()` does that for you).
 
 ## 5. Test it
 
-Add a case to `engine/tests/providers.test.js` with the HTTP client mocked — CI must
-never depend on a live third-party site:
-
-```js
-jest.mock('../src/utils/http-client');
-const http = require('../src/utils/http-client');
-
-http.get.mockResolvedValue('1.2.3.4:8080\n');
-```
-
-Cover at least: the happy path, a malformed row that must be dropped, and a
-request failure that must not throw.
+Add a unit test for the pure parser in `src/providers.rs` — CI must never
+depend on a live third-party site. Cover at least: the happy path and a
+malformed row that must be dropped.
 
 ## 6. Verify locally
 
@@ -128,9 +97,10 @@ All commands run from `engine/`:
 
 ```bash
 cd engine
-npm run lint
-npm test
-PROVIDERS=my-source OUTPUT_DIR=/tmp/out npm run scrape
+cargo fmt --check
+cargo clippy --all-targets
+cargo test
+PROVIDERS=my-source OUTPUT_DIR=/tmp/out/output cargo run --release
 head /tmp/out/all.txt
 ```
 
