@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proxy-list — free HTTP / SOCKS4 / SOCKS5 proxy lists</title>
+<meta name="description" content="Aggregated free proxy lists (HTTP, SOCKS4, SOCKS5), refreshed every 3 hours. Download as txt, JSON or CSV.">
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --green: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 40px 20px 64px; }
+  header h1 { font-size: 2.4rem; margin: 0 0 8px; }
+  header h1 .dot { color: var(--accent); }
+  header p { color: var(--muted); margin: 0 0 4px; max-width: 640px; }
+  .meta { color: var(--muted); font-size: .9rem; margin-top: 12px; }
+  .meta b { color: var(--text); }
+  .stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px; margin: 28px 0;
+  }
+  .stat {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px;
+  }
+  .stat .num { font-size: 1.7rem; font-weight: 700; }
+  .stat .label { color: var(--muted); font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
+  h2 { font-size: 1.3rem; margin: 36px 0 14px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px;
+  }
+  .card h3 { margin: 0 0 2px; font-size: 1.05rem; }
+  .card .count { color: var(--muted); font-size: .9rem; margin-bottom: 14px; }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; }
+  a.btn {
+    display: inline-block; padding: 6px 14px; border-radius: 6px;
+    border: 1px solid var(--border); color: var(--text);
+    text-decoration: none; font-size: .9rem; font-weight: 600;
+    background: #21262d;
+  }
+  a.btn:hover { border-color: var(--accent); color: var(--accent); }
+  a.btn.primary { background: #238636; border-color: #238636; color: #fff; }
+  a.btn.primary:hover { background: #2ea043; color: #fff; }
+  .parts { margin-top: 10px; font-size: .85rem; color: var(--muted); }
+  .parts a { color: var(--accent); text-decoration: none; }
+  .parts a:hover { text-decoration: underline; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ok { color: var(--green); }
+  .fail { color: #f85149; }
+  pre {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px; overflow-x: auto; font-size: .88rem;
+  }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  footer { margin-top: 48px; color: var(--muted); font-size: .88rem; }
+  footer a { color: var(--accent); text-decoration: none; }
+  .warn {
+    border: 1px solid #9e6a03; background: rgba(187,128,9,.12);
+    border-radius: 10px; padding: 14px 18px; font-size: .92rem; margin-top: 28px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>proxy-list<span class="dot">.</span></h1>
+    <p>Aggregated free proxy lists — HTTP, SOCKS4 and SOCKS5 — collected from
+       multiple public sources and refreshed every 3 hours.</p>
+    <p class="meta" id="meta">Loading latest stats…</p>
+  </header>
+
+  <section class="stats" id="stats"></section>
+
+  <h2>Download</h2>
+  <div class="cards" id="cards"></div>
+  <p class="parts" id="split-note"></p>
+
+  <h2>Quick start</h2>
+  <pre><code id="curl"># plain IP:PORT list
+curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/all.txt
+
+# JSON with metadata (country, anonymity, latency, source)
+curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json</code></pre>
+
+  <h2>Sources</h2>
+  <table>
+    <thead>
+      <tr><th>Provider</th><th>Status</th><th class="num">Collected</th><th class="num">Unique contribution</th></tr>
+    </thead>
+    <tbody id="providers"><tr><td colspan="4">Loading…</td></tr></tbody>
+  </table>
+
+  <div class="warn">
+    These are public, free, third-party proxies. Availability changes constantly,
+    and the operator of a proxy can read unencrypted traffic — never send
+    credentials or anything sensitive through one.
+  </div>
+
+  <footer>
+    Data and engine: <a href="https://github.com/mzyui/proxy-list">github.com/mzyui/proxy-list</a>
+    · API docs: <a href="https://github.com/mzyui/proxy-list/blob/main/docs/API.md">docs/API.md</a>
+    · Updated every 3 hours — please cache locally instead of polling.
+  </footer>
+</div>
+
+<script>
+const fmt = n => (n ?? 0).toLocaleString("en-US");
+const SETS = [
+  { name: "all",    title: "All proxies", desc: "Every protocol combined" },
+  { name: "http",   title: "HTTP",        desc: "Includes HTTPS (CONNECT) proxies" },
+  { name: "socks4", title: "SOCKS4",      desc: "TCP tunnel, no auth" },
+  { name: "socks5", title: "SOCKS5",      desc: "TCP + UDP, supports auth" },
+];
+
+async function getJSON(path) {
+  const res = await fetch(path, { cache: "no-cache" });
+  if (!res.ok) throw new Error(path + " " + res.status);
+  return res.json();
+}
+
+async function partsFor(set, format) {
+  // Large json/csv sets are split into part files; the base json file is
+  // an index listing them in metadata.parts.
+  try {
+    const index = await getJSON(`output/${set}.json`);
+    const parts = index.metadata && index.metadata.parts;
+    if (!parts) return null;
+    return parts.map(p => ({
+      file: p.file.replace(/\.json$/, "." + format),
+      total: p.total,
+    }));
+  } catch { return null; }
+}
+
+async function render() {
+  const stats = await getJSON("output/stats.json");
+  const updated = new Date(stats.last_updated);
+  document.getElementById("meta").innerHTML =
+    `Last updated <b>${updated.toLocaleString()}</b> · ` +
+    `${stats.sources_ok}/${stats.sources_checked} sources healthy · ` +
+    (stats.validated ? "live-validated" : "unvalidated aggregation");
+
+  const byType = stats.by_type || {};
+  document.getElementById("stats").innerHTML = [
+    [stats.unique_total, "unique proxies"],
+    [byType.http, "http"],
+    [byType.socks5, "socks5"],
+    [byType.socks4, "socks4"],
+  ].map(([n, label]) =>
+    `<div class="stat"><div class="num">${fmt(n)}</div><div class="label">${label}</div></div>`
+  ).join("");
+
+  const counts = { all: stats.unique_total, ...byType };
+  let anySplit = false;
+  const cards = [];
+  for (const set of SETS) {
+    const [jsonParts, csvParts] = await Promise.all([
+      partsFor(set.name, "json"), partsFor(set.name, "csv"),
+    ]);
+    if (jsonParts) anySplit = true;
+    const partLinks = (parts, label) => parts
+      ? `<div class="parts">${label} parts: ` + parts.map((p, i) =>
+          `<a href="output/${p.file}" download>${i + 1}</a>`).join(" · ") + `</div>`
+      : "";
+    cards.push(`
+      <div class="card">
+        <h3>${set.title}</h3>
+        <div class="count">${fmt(counts[set.name])} proxies · ${set.desc}</div>
+        <div class="btns">
+          <a class="btn primary" href="${set.name}.txt" download>.txt</a>
+          <a class="btn" href="output/${set.name}.json" download>.json</a>
+          <a class="btn" href="output/${set.name}.csv" download>.csv</a>
+        </div>
+        ${partLinks(jsonParts, "JSON")}
+        ${partLinks(csvParts, "CSV")}
+      </div>`);
+  }
+  document.getElementById("cards").innerHTML = cards.join("");
+  if (anySplit) {
+    document.getElementById("split-note").textContent =
+      "Large JSON/CSV sets are split into 100,000-entry part files; " +
+      "the .json/.csv button downloads the index listing the parts.";
+  }
+
+  const providers = [...(stats.providers || [])]
+    .sort((a, b) => (b.unique || 0) - (a.unique || 0));
+  document.getElementById("providers").innerHTML = providers.map(p => `
+    <tr>
+      <td><code>${p.name}</code></td>
+      <td class="${p.ok ? "ok" : "fail"}">${p.ok ? "healthy" : "failing"}</td>
+      <td class="num">${fmt(p.count)}</td>
+      <td class="num">${fmt(p.unique)}</td>
+    </tr>`).join("");
+}
+
+render().catch(err => {
+  document.getElementById("meta").textContent =
+    "Could not load stats (" + err.message + "). Downloads below still work.";
+  document.getElementById("cards").innerHTML = SETS.map(set => `
+    <div class="card"><h3>${set.title}</h3>
+      <div class="count">${set.desc}</div>
+      <div class="btns">
+        <a class="btn primary" href="${set.name}.txt" download>.txt</a>
+        <a class="btn" href="output/${set.name}.json" download>.json</a>
+        <a class="btn" href="output/${set.name}.csv" download>.csv</a>
+      </div></div>`).join("");
+});
+</script>
+</body>
+</html>
