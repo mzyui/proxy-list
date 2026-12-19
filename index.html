@@ -134,7 +134,11 @@
 curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/all.txt
 
 # per protocol: http.txt / socks4.txt / socks5.txt
-curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/socks5.txt</code></pre>
+curl -O https://raw.githubusercontent.com/mzyui/proxy-list/main/socks5.txt
+
+# keep only the ones that actually work, checked with flx
+cargo install --git https://github.com/mzyui/flx
+flx find SOCKS5 --file socks5.txt -l 20</code></pre>
   </div>
   <p class="meta">JSON and CSV sets over 100k entries are split into part files.
      <code>output/all.json</code> is an index whose <code>metadata.parts</code>
