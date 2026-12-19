@@ -1,6 +1,5 @@
-# Dependencies and test artifacts (any depth, incl. engine/)
-node_modules/
-coverage/
+# Build artifacts
+target/
 
 # Runtime logs — the published data itself is committed on purpose
 output/logs/

@@ -116,15 +116,16 @@ but advertises the proxy), **elite** (does neither).
 
 ## Development
 
-All code lives in `engine/`; the repository root holds only published data.
+All code lives in `engine/` (a Rust crate); the repository root holds only published data.
 
 ```bash
 cd engine
-npm ci
-npm run lint
-npm test
-npm run scrape                                # writes to the repo root
-VALIDATE=true MAX_PROXIES=200 npm run scrape  # opt in to live proxy checking
+cargo fmt --check
+cargo clippy --all-targets
+cargo test
+cargo run --release                          # scrape; writes to the repo root
+VALIDATE=true MAX_PROXIES=200 cargo run --release  # opt in to live proxy checking
+cargo run --release -- readme                # regenerate README.md from stats
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/ADDING_PROVIDERS.md](docs/ADDING_PROVIDERS.md)
