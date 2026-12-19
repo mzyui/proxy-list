@@ -12,7 +12,7 @@
 [![commit activity](https://img.shields.io/github/commit-activity/m/mzyui/proxy-list)](https://github.com/mzyui/proxy-list/commits/main)
 [![license](https://img.shields.io/github/license/mzyui/proxy-list)](LICENSE)
 
-Free HTTP / SOCKS4 / SOCKS5 proxies, aggregated from 10 public sources
+Free HTTP / SOCKS4 / SOCKS5 proxies, aggregated from 11 public sources
 and refreshed every 3 hours.
 
 **[Download page](https://mzyui.github.io/proxy-list/)** — browse counts and
@@ -26,29 +26,30 @@ grab the lists as txt, JSON or CSV.
 
 | Metric | Value |
 | --- | --- |
-| Total proxies | **129243** |
-| HTTP / HTTPS | 74022 |
-| SOCKS4 | 23453 |
-| SOCKS5 | 31768 |
-| Sources checked | 10 (10 healthy) |
+| Total proxies | **562574** |
+| HTTP / HTTPS | 240568 |
+| SOCKS4 | 150128 |
+| SOCKS5 | 171878 |
+| Sources checked | 11 (11 healthy) |
 | Live-checked | no — the lists are aggregated and deduplicated, but not connection-tested |
-| Last updated | 2026-12-19T03:28:15.334Z |
+| Last updated | 2026-12-19T04:45:38.856Z |
 
 ### Per-source contribution
 
 ```
 source          raw     unique  
 --------------- ------- ------- 
-github-raw        169472  125749
-spysone             1411    1334
-openproxylist      22117    1111
-proxyscrape         1978     553
-geonode             1500     442
-proxylist-org        140      49
-my-proxy              70       3
-proxynova              8       2
+rcloak            561457  430403
+github-raw        181729  130716
+freeproxy-world      750     563
+openproxylist      22437     355
+geonode             1500     296
+proxyscrape         2230     197
+proxylist-org        131      38
+proxynova              8       4
+my-proxy              70       2
 free-proxy-list        0       0
-freeproxy-world        0       0
+spysone              488       0
 ```
 
 ## Download
