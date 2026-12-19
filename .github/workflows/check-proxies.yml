@@ -1,0 +1,104 @@
+name: Check Proxies (flx)
+
+# Validate the published lists with flx (github.com/mzyui/flx) after each
+# Proxy Updater run, and on demand. Results are uploaded as an artifact;
+# the published lists themselves are not modified.
+on:
+  workflow_run:
+    workflows: ["Proxy Updater"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      concurrency:
+        description: "Concurrent proxy checks"
+        type: string
+        default: "1000"
+      timeout:
+        description: "Per-proxy timeout in seconds"
+        type: string
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-proxies
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache flx build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: flx
+
+      - name: Install flx
+        run: cargo install --git https://github.com/mzyui/flx --locked flx
+
+      - name: Check HTTP proxies
+        continue-on-error: true
+        run: |
+          mkdir -p working
+          flx --skip-version-check find HTTP \
+            --files http.txt \
+            --format text \
+            --output-file working/http.txt \
+            --max-connections "${{ inputs.concurrency || '1000' }}" \
+            --timeout "${{ inputs.timeout || '5' }}" \
+            --no-health
+
+      - name: Check SOCKS4 proxies
+        continue-on-error: true
+        run: |
+          mkdir -p working
+          flx --skip-version-check find SOCKS4 \
+            --files socks4.txt \
+            --format text \
+            --output-file working/socks4.txt \
+            --max-connections "${{ inputs.concurrency || '1000' }}" \
+            --timeout "${{ inputs.timeout || '5' }}" \
+            --no-health
+
+      - name: Check SOCKS5 proxies
+        continue-on-error: true
+        run: |
+          mkdir -p working
+          flx --skip-version-check find SOCKS5 \
+            --files socks5.txt \
+            --format text \
+            --output-file working/socks5.txt \
+            --max-connections "${{ inputs.concurrency || '1000' }}" \
+            --timeout "${{ inputs.timeout || '5' }}" \
+            --no-health
+
+      - name: Summary
+        run: |
+          {
+            echo "### Working proxies (flx)"
+            echo
+            echo "| type | checked | working |"
+            echo "| --- | ---: | ---: |"
+            for t in http socks4 socks5; do
+              checked=$(grep -c . "$t.txt" 2>/dev/null || echo 0)
+              working=$(grep -c . "working/$t.txt" 2>/dev/null || echo 0)
+              echo "| $t | $checked | $working |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          ls -la working/ || true
+
+      - name: Upload working lists
+        uses: actions/upload-artifact@v4
+        with:
+          name: working-proxies
+          path: working/
+          retention-days: 7
+          if-no-files-found: warn
