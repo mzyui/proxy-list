@@ -10,6 +10,23 @@ use std::sync::Arc;
 use std::time::Instant;
 use tokio::sync::Semaphore;
 
+/// A provider that returns no proxies is not healthy, even when the fetch
+/// itself did not error: providers log and swallow per-endpoint failures,
+/// so an empty result is how a dead source (or a rejected oversized
+/// response, as rcloak once was) shows up. Marking it failed keeps
+/// `sources_ok` / "N/N sources healthy" honest instead of hiding the
+/// outage behind a green count.
+fn provider_result(name: String, count: usize, duration_ms: u128) -> ProviderResult {
+    ProviderResult {
+        name,
+        ok: count > 0,
+        count,
+        duration_ms,
+        error: (count == 0).then(|| "returned 0 proxies".to_string()),
+        unique: 0,
+    }
+}
+
 pub async fn scrape_all(
     provider_configs: Vec<ProviderConfig>,
     settings: &Settings,
@@ -73,35 +90,35 @@ pub async fn scrape_all(
                 Ok(proxies) => {
                     let duration_ms = started.elapsed().as_millis();
                     let done = finished.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
-                    logger.info(
-                        "provider done",
-                        serde_json::json!({
-                            "provider": config.name,
-                            "count": proxies.len(),
-                            "durationMs": duration_ms,
-                            "progress": format!("{done}/{total}"),
-                        }),
-                    );
+                    let result = provider_result(config.name.clone(), proxies.len(), duration_ms);
+                    if result.ok {
+                        logger.info(
+                            "provider done",
+                            serde_json::json!({
+                                "provider": config.name,
+                                "count": proxies.len(),
+                                "durationMs": duration_ms,
+                                "progress": format!("{done}/{total}"),
+                            }),
+                        );
+                    } else {
+                        logger.warn(
+                            "provider returned no proxies",
+                            serde_json::json!({
+                                "provider": config.name,
+                                "durationMs": duration_ms,
+                                "progress": format!("{done}/{total}"),
+                            }),
+                        );
+                    }
                     logger.info(
                         "provider progress",
                         serde_json::json!({
                             "finished": done, "total": total,
-                            "provider": config.name, "ok": true,
+                            "provider": config.name, "ok": result.ok,
                         }),
                     );
-                    let count = proxies.len();
-                    (
-                        idx,
-                        proxies,
-                        ProviderResult {
-                            name: config.name.clone(),
-                            ok: true,
-                            count,
-                            duration_ms,
-                            error: None,
-                            unique: 0,
-                        },
-                    )
+                    (idx, proxies, result)
                 }
                 Err(message) => {
                     let duration_ms = started.elapsed().as_millis();
@@ -213,4 +230,25 @@ pub async fn scrape_all(
     }
 
     (proxies, results)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::provider_result;
+
+    #[test]
+    fn provider_with_proxies_is_ok() {
+        let result = provider_result("rcloak".into(), 567_585, 40_000);
+        assert!(result.ok);
+        assert_eq!(result.error, None);
+    }
+
+    #[test]
+    fn provider_returning_zero_is_not_ok() {
+        // Regression: rcloak silently counted as healthy while returning 0
+        // after its list outgrew the buffered-response size limit.
+        let result = provider_result("rcloak".into(), 0, 40_000);
+        assert!(!result.ok);
+        assert_eq!(result.error.as_deref(), Some("returned 0 proxies"));
+    }
 }
