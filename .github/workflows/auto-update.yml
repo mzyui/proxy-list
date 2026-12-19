@@ -46,15 +46,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: "20"
-          cache: npm
-          cache-dependency-path: engine/package-lock.json
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install dependencies
-        run: npm ci --omit=dev
+      - name: Cache Cargo build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+
+      - name: Build
+        run: cargo build --release --locked
 
       - name: Scrape proxies
         env:
@@ -65,10 +66,10 @@ jobs:
           VALIDATION_TIMEOUT_MS: "8000"
           HEALTH_THRESHOLD: "0"
           LOG_LEVEL: ${{ inputs.log_level || 'info' }}
-        run: npm run scrape
+        run: ./target/release/proxy-list
 
       - name: Generate README
-        run: npm run readme
+        run: ./target/release/proxy-list readme
 
       - name: Summary
         run: |
