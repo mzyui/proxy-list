@@ -124,6 +124,11 @@ pub struct OutputSettings {
     pub by_anonymity: bool,
     #[serde(default = "default_max_country_files")]
     pub max_country_files: i64,
+    /// Split json/csv output sets larger than this into numbered part files
+    /// (all-1.json, all-2.json, ...) with the base file as an index.
+    /// 0 disables splitting.
+    #[serde(default = "default_max_entries_per_file")]
+    pub max_entries_per_file: i64,
 }
 
 impl Default for OutputSettings {
@@ -135,6 +140,7 @@ impl Default for OutputSettings {
             by_country: true,
             by_anonymity: true,
             max_country_files: default_max_country_files(),
+            max_entries_per_file: default_max_entries_per_file(),
         }
     }
 }
@@ -147,6 +153,9 @@ fn default_root_formats() -> Vec<String> {
 }
 fn default_max_country_files() -> i64 {
     30
+}
+fn default_max_entries_per_file() -> i64 {
+    100_000
 }
 
 #[derive(Debug, Clone, Deserialize)]

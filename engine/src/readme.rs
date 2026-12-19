@@ -178,6 +178,11 @@ curl -O {raw}/output/all.csv
 Filtered lists live under `output/by-country/` (e.g. `us-http.txt`) and
 `output/by-anonymity/` (`elite.txt`, `anonymous.txt`, `transparent.txt`).
 
+Large JSON/CSV sets are split into numbered part files (`all-1.json`,
+`all-2.json`, …) of at most 100,000 entries each; the base file
+(`all.json` / `all.csv`) is then an index listing the parts
+(`metadata.parts` for JSON). The root `.txt` lists are never split.
+
 The legacy `.txt` lists live at the repository root; the `output/` directory
 holds the richer `json`/`csv` formats plus the filtered views — the two surfaces
 are intentionally non-overlapping so nothing is committed twice.
@@ -198,22 +203,36 @@ print(r.json())
 ```rust
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {{
-    let data: serde_json::Value = reqwest::get(
-        "{raw}/output/all.json",
-    )
-    .await?
-    .json()
-    .await?;
-    let fast_socks5: Vec<_> = data["proxies"]
+    let base = "{raw}/output/";
+    let index: serde_json::Value = reqwest::get(format!("{{base}}all.json"))
+        .await?
+        .json()
+        .await?;
+    let mut proxies: Vec<serde_json::Value> = index["proxies"]
         .as_array()
-        .into_iter()
-        .flatten()
+        .cloned()
+        .unwrap_or_default();
+    // Large sets are split: fetch every part listed in the index.
+    if let Some(parts) = index["metadata"]["parts"].as_array() {{
+        for part in parts {{
+            let file = part["file"].as_str().unwrap_or_default();
+            let data: serde_json::Value = reqwest::get(format!("{{base}}{{file}}"))
+                .await?
+                .json()
+                .await?;
+            if let Some(rows) = data["proxies"].as_array() {{
+                proxies.extend(rows.iter().cloned());
+            }}
+        }}
+    }}
+    let fast_socks5 = proxies
+        .iter()
         .filter(|p| {{
             p["type"] == "socks5"
                 && p["response_time_ms"].as_u64().is_some_and(|ms| ms < 1000)
         }})
-        .collect();
-    println!("{{}} fast SOCKS5 proxies", fast_socks5.len());
+        .count();
+    println!("{{fast_socks5}} fast SOCKS5 proxies");
     Ok(())
 }}
 ```
