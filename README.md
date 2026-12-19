@@ -90,18 +90,18 @@ print(r.json())
 ```rust
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let proxies: serde_json::Value = reqwest::get(
+    let data: serde_json::Value = reqwest::get(
         "https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json",
     )
     .await?
     .json()
     .await?;
-    let fast_socks5: Vec<_> = proxies
+    let fast_socks5: Vec<_> = data["proxies"]
         .as_array()
         .into_iter()
         .flatten()
         .filter(|p| {
-            p["protocol"] == "socks5"
+            p["type"] == "socks5"
                 && p["response_time_ms"].as_u64().is_some_and(|ms| ms < 1000)
         })
         .collect();
