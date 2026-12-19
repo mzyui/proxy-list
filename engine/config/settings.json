@@ -21,6 +21,7 @@
     "prettyJson": false,
     "byCountry": true,
     "byAnonymity": true,
-    "maxCountryFiles": 30
+    "maxCountryFiles": 30,
+    "maxEntriesPerFile": 100000
   }
 }
