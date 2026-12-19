@@ -23,29 +23,29 @@ and refreshed every 3 hours.
 
 | Metric | Value |
 | --- | --- |
-| Total proxies | **108908** |
-| HTTP / HTTPS | 64239 |
-| SOCKS4 | 21538 |
-| SOCKS5 | 23131 |
+| Total proxies | **129243** |
+| HTTP / HTTPS | 74022 |
+| SOCKS4 | 23453 |
+| SOCKS5 | 31768 |
 | Sources checked | 10 (10 healthy) |
 | Live-checked | no — the lists are aggregated and deduplicated, but not connection-tested |
-| Last updated | 2026-08-29T01:37:33.292Z |
+| Last updated | 2026-12-19T03:28:15.334Z |
 
 ### Per-source contribution
 
 ```
 source          raw     unique  
 --------------- ------- ------- 
-github-raw        122744  108419
-geonode             1500     253
-free-proxy-list      900     161
-proxyscrape         1280      24
-proxylist-org        137      21
-openproxylist      10916      14
-my-proxy              70      12
-proxynova              8       4
+github-raw        169472  125749
+spysone             1411    1334
+openproxylist      22117    1111
+proxyscrape         1978     553
+geonode             1500     442
+proxylist-org        140      49
+my-proxy              70       3
+proxynova              8       2
+free-proxy-list        0       0
 freeproxy-world        0       0
-spysone                0       0
 ```
 
 ## Download
@@ -85,29 +85,13 @@ r = requests.get("https://httpbin.org/ip",
 print(r.json())
 ```
 
-### Rust
+### Node.js
 
-```rust
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let data: serde_json::Value = reqwest::get(
-        "https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json",
-    )
-    .await?
-    .json()
-    .await?;
-    let fast_socks5: Vec<_> = data["proxies"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter(|p| {
-            p["type"] == "socks5"
-                && p["response_time_ms"].as_u64().is_some_and(|ms| ms < 1000)
-        })
-        .collect();
-    println!("{} fast SOCKS5 proxies", fast_socks5.len());
-    Ok(())
-}
+```js
+const res = await fetch('https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json');
+const { proxies, metadata } = await res.json();
+const fast = proxies.filter((p) => p.type === 'socks5' && p.response_time_ms < 1000);
+console.log(fast.length, 'fast socks5 proxies of', metadata.total);
 ```
 
 ## Proxy types
