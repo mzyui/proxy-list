@@ -1,13 +1,10 @@
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: "/"
+  - package-ecosystem: cargo
+    directory: "/engine"
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
-    groups:
-      dev-dependencies:
-        dependency-type: development
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

@@ -13,14 +13,15 @@ Fixes #
 
 ## Checklist
 
-- [ ] `npm run lint` passes
-- [ ] `npm test` passes
-- [ ] No `eval`, `new Function`, or other dynamic code execution on scraped data
+- [ ] `cargo fmt --check` passes
+- [ ] `cargo clippy --all-targets` passes
+- [ ] `cargo test` passes
+- [ ] No dynamic code execution on scraped data
 - [ ] TLS verification is not disabled anywhere
-- [ ] All scraped values go through `buildProxy()` validation
+- [ ] All scraped values go through `build_proxy()` validation
 - [ ] Rate limits and page caps are respected
 - [ ] `*.txt` output remains `ip:port` per line
-- [ ] JSDoc added for exported functions
+- [ ] Doc comments added for public items
 - [ ] Tests added or updated
 
 ## Notes for the reviewer
