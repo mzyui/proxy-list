@@ -95,6 +95,7 @@ jobs:
           file_pattern: "*.txt output/*.json output/*.csv output/by-country/*.txt output/by-anonymity/*.txt README.md"
           commit_user_name: github-actions[bot]
           commit_user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
 
       - name: Notify on failure
         if: failure()
