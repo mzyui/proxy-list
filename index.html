@@ -398,7 +398,12 @@ async function render() {
   const updated = new Date(stats.last_updated);
   const mins = Math.max(0, Math.round((Date.now() - updated) / 60000));
   const ago = mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
-  const next = new Date(updated.getTime() + 3 * 3600 * 1000);
+  // Updater cron is "0 */3 * * *" (UTC), so the next run is the next
+  // UTC hour divisible by 3, not simply last update + 3h.
+  const next = new Date(updated);
+  next.setUTCMinutes(0, 0, 0);
+  do { next.setUTCHours(next.getUTCHours() + 1); } while (next.getUTCHours() % 3 !== 0);
+  while (next <= new Date()) next.setUTCHours(next.getUTCHours() + 3);
   document.getElementById("meta").innerHTML =
     `Last updated <b>${ago}</b> (${updated.toLocaleString()}) · next refresh ~${next.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})} · ` +
     `${stats.sources_ok}/${stats.sources_checked} sources healthy · ` +
