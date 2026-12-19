@@ -16,9 +16,10 @@ https://raw.githubusercontent.com/mzyui/proxy-list/main
 | `/http.txt` | text | HTTP + HTTPS proxies |
 | `/socks4.txt` | text | SOCKS4 proxies |
 | `/socks5.txt` | text | SOCKS5 proxies |
-| `/output/all.json` | JSON | Full records with metadata |
-| `/output/{http,socks4,socks5}.json` | JSON | Per-protocol records |
-| `/output/{all,http,socks4,socks5}.csv` | CSV | Same data, spreadsheet friendly |
+| `/output/all.json` | JSON | Full records with metadata, or an index of part files (see below) |
+| `/output/{http,socks4,socks5}.json` | JSON | Per-protocol records, or an index of part files |
+| `/output/{all,http,socks4,socks5}.csv` | CSV | Same data, spreadsheet friendly, or an index of part files |
+| `/output/{name}-{n}.json` / `.csv` | JSON/CSV | Part files when a set exceeds 100,000 entries |
 | `/output/stats.json` | JSON | Run statistics and per-provider health |
 | `/output/by-country/{cc}-{type}.txt` | text | e.g. `us-http.txt`, `de-socks5.txt` |
 | `/output/by-anonymity/{level}.txt` | text | `elite.txt`, `anonymous.txt`, `transparent.txt` |
@@ -81,6 +82,21 @@ Proxies are sorted by ascending `response_time_ms`, so the fastest come first.
 
 JSON is minified by default (`output.prettyJson: false`) to keep file sizes down.
 
+### Split files
+
+A json/csv set larger than `output.maxEntriesPerFile` (default 100,000
+entries) is split into numbered part files — `all-1.json`, `all-2.json`, …
+— and the base file becomes an index. For JSON the index keeps the usual
+shape with an empty `proxies` array and lists the parts in
+`metadata.parts` (`[{ "file": "all-1.json", "total": 100000 }, …]`);
+`metadata.total` is the full set size. Each part file has the usual
+`proxies` array plus `metadata.part`, `metadata.parts` (part count) and
+`metadata.set_total`. For CSV the index is a small `file,total` table
+listing the part files; each part carries the usual header. Sets at or
+under the limit are written as a single file exactly as before, and the
+root `.txt` lists are never split. Consumers should check
+`metadata.parts` and fetch every listed part.
+
 ## `stats.json`
 
 ```json
@@ -116,15 +132,17 @@ curl -s https://raw.githubusercontent.com/mzyui/proxy-list/main/output/http.json
 ```python
 import requests
 
-data = requests.get(
-    "https://raw.githubusercontent.com/mzyui/proxy-list/main/output/all.json"
-).json()
+base = "https://raw.githubusercontent.com/mzyui/proxy-list/main/output/"
+index = requests.get(base + "all.json").json()
+proxies = index["proxies"]
+for part in index["metadata"].get("parts", []):
+    proxies += requests.get(base + part["file"]).json()["proxies"]
 
 fast_us = [
-    p for p in data["proxies"]
+    p for p in proxies
     if p["country"] == "US" and (p["response_time_ms"] or 9999) < 1000
 ]
-print(len(fast_us), "fast US proxies of", data["metadata"]["total"])
+print(len(fast_us), "fast US proxies of", index["metadata"]["total"])
 ```
 
 ```js
