@@ -208,7 +208,9 @@ async function partsFor(set, format) {
 }
 
 const sizeCache = new Map();
+let FILE_SIZES = {};
 async function fileSize(path) {
+  if (FILE_SIZES[path] != null) return FILE_SIZES[path];
   if (!sizeCache.has(path)) {
     sizeCache.set(path, fetch(path, { method: "HEAD" })
       .then(r => Number(r.headers.get("content-length")) || null)
@@ -465,6 +467,7 @@ function sourceCell(name) {
 
 async function render() {
   const stats = await getJSON("output/stats.json");
+  FILE_SIZES = stats.file_sizes || {};
   const updated = new Date(stats.last_updated);
   const mins = Math.max(0, Math.round((Date.now() - updated) / 60000));
   const ago = mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
