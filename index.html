@@ -107,6 +107,9 @@
     border: 1px solid #9e6a03; background: rgba(187,128,9,.12);
     border-radius: 10px; padding: 14px 18px; font-size: .92rem; margin-top: 28px;
   }
+  .src-links { font-size: .82rem; color: var(--muted); line-height: 1.9; }
+  .src-links a { color: var(--muted); }
+  details.src summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
 </style>
 </head>
 <body>
@@ -155,40 +158,6 @@ flx find SOCKS5 --file socks5.txt -l 20</code></pre>
     <tbody id="providers"><tr><td colspan="4">Loading…</td></tr></tbody>
   </table>
   </div>
-  <p class="meta">Aggregated from public lists — thanks to their maintainers:
-    <a href="https://github.com/TheSpeedX/PROXY-List">TheSpeedX</a> ·
-    <a href="https://github.com/monosans/proxy-list">monosans</a> ·
-    <a href="https://github.com/proxifly/free-proxy-list">proxifly</a> ·
-    <a href="https://github.com/hookzof/socks5_list">hookzof</a> ·
-    <a href="https://github.com/ShiftyTR/Proxy-List">ShiftyTR</a> ·
-    <a href="https://github.com/ErcinDedeoglu/proxies">ErcinDedeoglu</a> ·
-    <a href="https://github.com/iplocate/free-proxy-list">iplocate</a> ·
-    <a href="https://github.com/zloi-user/hideip.me">hideip.me</a> ·
-    <a href="https://github.com/roosterkid/openproxylist">roosterkid</a> ·
-    <a href="https://github.com/sunny9577/proxy-scraper">sunny9577</a> ·
-    <a href="https://github.com/databay-labs/free-proxy-list">databay-labs</a> ·
-    <a href="https://github.com/VPSLabCloud/VPSLab-Free-Proxy-List">VPSLabCloud</a> ·
-    <a href="https://github.com/ProxyScraper/ProxyScraper">ProxyScraper</a> ·
-    <a href="https://github.com/hproxy-com/free-proxy-list">HProxy</a> ·
-    <a href="https://github.com/FusionProxies/free-proxy-list">FusionProxies</a> ·
-    <a href="https://github.com/maximilianfeix/free-proxy-list">maximilianfeix</a> ·
-    <a href="https://github.com/proxmint/free-proxy-list">Proxmint</a> ·
-    <a href="https://github.com/MADEVAL/free-proxy-list">MADEVAL</a> ·
-    <a href="https://proxyscrape.com">ProxyScrape</a> ·
-    <a href="https://openproxylist.xyz">OpenProxyList</a> ·
-    <a href="https://rcloak.com">rcloak</a> ·
-    <a href="https://geonode.com">GeoNode</a> ·
-    <a href="https://www.proxynova.com">ProxyNova</a> ·
-    <a href="https://www.proxyscan.io">ProxyScan</a> ·
-    <a href="https://free-proxy-list.net">free-proxy-list.net</a> ·
-    <a href="https://www.freeproxy.world">freeproxy.world</a> ·
-    <a href="https://proxylist.org">proxylist.org</a> ·
-    <a href="https://www.my-proxy.com">my-proxy.com</a> ·
-    <a href="https://github.com/ALIILAPRO/Proxy">ALIILAPRO</a> ·
-    <a href="https://github.com/mmpx12/proxy-list">mmpx12</a> ·
-    <a href="https://github.com/proxy-free/free-proxy-list">proxy-free</a> ·
-    <a href="https://proxyspace.pro">proxyspace.pro</a> ·
-    <a href="https://spys.one">spys.one</a></p>
 
   <div class="warn">
     These are public, free, third-party proxies. Availability changes constantly,
@@ -455,6 +424,40 @@ document.addEventListener("click", e => {
   if (a) countDownload();
 });
 
+
+const SOURCE_LINKS = {
+  "github-raw": [
+    ["TheSpeedX","https://github.com/TheSpeedX/PROXY-List"],["monosans","https://github.com/monosans/proxy-list"],
+    ["proxifly","https://github.com/proxifly/free-proxy-list"],["hookzof","https://github.com/hookzof/socks5_list"],
+    ["ShiftyTR","https://github.com/ShiftyTR/Proxy-List"],["ErcinDedeoglu","https://github.com/ErcinDedeoglu/proxies"],
+    ["iplocate","https://github.com/iplocate/free-proxy-list"],["hideip.me","https://github.com/zloi-user/hideip.me"],
+    ["roosterkid","https://github.com/roosterkid/openproxylist"],["sunny9577","https://github.com/sunny9577/proxy-scraper"],
+    ["databay-labs","https://github.com/databay-labs/free-proxy-list"],["VPSLabCloud","https://github.com/VPSLabCloud/VPSLab-Free-Proxy-List"],
+    ["ProxyScraper","https://github.com/ProxyScraper/ProxyScraper"],["HProxy","https://github.com/hproxy-com/free-proxy-list"],
+    ["FusionProxies","https://github.com/FusionProxies/free-proxy-list"],["maximilianfeix","https://github.com/maximilianfeix/free-proxy-list"],
+    ["Proxmint","https://github.com/proxmint/free-proxy-list"],["MADEVAL","https://github.com/MADEVAL/free-proxy-list"],
+    ["ALIILAPRO","https://github.com/ALIILAPRO/Proxy"],["mmpx12","https://github.com/mmpx12/proxy-list"],
+    ["proxy-free","https://github.com/proxy-free/free-proxy-list"],["proxyspace.pro","https://proxyspace.pro"]],
+  "proxyscrape": [["ProxyScrape","https://proxyscrape.com"]],
+  "openproxylist": [["OpenProxyList","https://openproxylist.xyz"]],
+  "rcloak": [["rcloak","https://rcloak.com"]],
+  "geonode": [["GeoNode","https://geonode.com"]],
+  "proxynova": [["ProxyNova","https://www.proxynova.com"]],
+  "proxyscan": [["ProxyScan","https://www.proxyscan.io"]],
+  "free-proxy-list": [["free-proxy-list.net","https://free-proxy-list.net"]],
+  "freeproxy-world": [["freeproxy.world","https://www.freeproxy.world"]],
+  "proxylist-org": [["proxylist.org","https://proxylist.org"]],
+  "my-proxy": [["my-proxy.com","https://www.my-proxy.com"]],
+  "spysone": [["spys.one","https://spys.one"]],
+};
+function sourceCell(name) {
+  const links = SOURCE_LINKS[name] || [];
+  if (!links.length) return `<code>${name}</code>`;
+  const anchors = links.map(([label, url]) => `<a href="${url}">${label}</a>`).join(" · ");
+  if (links.length === 1) return `<code>${name}</code><div class="src-links">${anchors}</div>`;
+  return `<code>${name}</code><details class="src"><summary>${links.length} upstream lists</summary><div class="src-links">${anchors}</div></details>`;
+}
+
 async function render() {
   const stats = await getJSON("output/stats.json");
   const updated = new Date(stats.last_updated);
@@ -501,7 +504,7 @@ async function render() {
     .sort((a, b) => (b.unique || 0) - (a.unique || 0));
   document.getElementById("providers").innerHTML = providers.map(p => `
     <tr>
-      <td><code>${p.name}</code></td>
+      <td>${sourceCell(p.name)}</td>
       <td class="${p.ok ? "ok" : "fail"}">${p.ok ? "healthy" : "failing"}</td>
       <td class="num">${fmt(p.count)}</td>
       <td class="num">${fmt(p.unique)}</td>
