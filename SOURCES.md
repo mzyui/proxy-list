@@ -21,4 +21,7 @@ Thanks to the maintainers of these lists:
 - [maximilianfeix/free-proxy-list](https://github.com/maximilianfeix/free-proxy-list)
 - [proxmint/free-proxy-list](https://github.com/proxmint/free-proxy-list) (CC BY 4.0)
 - [MADEVAL/free-proxy-list](https://github.com/MADEVAL/free-proxy-list)
-- [ProxyScrape](https://proxyscrape.com) · [OpenProxyList](https://openproxylist.xyz) · [rcloak](https://rcloak.com) · [GeoNode](https://geonode.com) · [ProxyNova](https://www.proxynova.com) · [ProxyScan](https://www.proxyscan.io) · [free-proxy-list.net](https://free-proxy-list.net) · [freeproxy.world](https://www.freeproxy.world) · [proxylist.org](https://proxylist.org) · [my-proxy.com](https://www.my-proxy.com) · [spys.one](https://spys.one)
+- [ALIILAPRO/Proxy](https://github.com/ALIILAPRO/Proxy)
+- [mmpx12/proxy-list](https://github.com/mmpx12/proxy-list)
+- [proxy-free/free-proxy-list](https://github.com/proxy-free/free-proxy-list)
+- [ProxyScrape](https://proxyscrape.com) · [OpenProxyList](https://openproxylist.xyz) · [rcloak](https://rcloak.com) · [GeoNode](https://geonode.com) · [ProxyNova](https://www.proxynova.com) · [ProxyScan](https://www.proxyscan.io) · [free-proxy-list.net](https://free-proxy-list.net) · [freeproxy.world](https://www.freeproxy.world) · [proxylist.org](https://proxylist.org) · [my-proxy.com](https://www.my-proxy.com) · [spys.one](https://spys.one) · [proxyspace.pro](https://proxyspace.pro)
