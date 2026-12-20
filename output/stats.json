@@ -1,47 +1,47 @@
 {
-  "last_updated": "2026-12-20T04:31:25.972Z",
-  "duration_ms": 38770,
+  "last_updated": "2026-12-20T11:53:49.488Z",
+  "duration_ms": 29508,
   "sources_checked": 11,
   "sources_ok": 10,
-  "scraped_total": 1229198,
-  "unique_total": 579220,
+  "scraped_total": 1874532,
+  "unique_total": 598113,
   "working_total": null,
   "validated": false,
   "by_type": {
-    "http": 250444,
-    "socks4": 153396,
-    "socks5": 175380
+    "http": 260831,
+    "socks5": 182501,
+    "socks4": 154781
   },
   "providers": [
     {
       "name": "github-raw",
       "ok": true,
-      "count": 623715,
-      "durationMs": 7504,
+      "count": 1266460,
+      "durationMs": 16437,
       "error": null,
-      "unique": 574596
+      "unique": 596400
     },
     {
       "name": "proxyscrape",
       "ok": true,
-      "count": 1932,
-      "durationMs": 2025,
+      "count": 947,
+      "durationMs": 2029,
       "error": null,
-      "unique": 29
+      "unique": 3
     },
     {
       "name": "openproxylist",
       "ok": true,
-      "count": 22092,
-      "durationMs": 2141,
+      "count": 23063,
+      "durationMs": 2133,
       "error": null,
-      "unique": 31
+      "unique": 7
     },
     {
       "name": "proxynova",
       "ok": true,
-      "count": 9,
-      "durationMs": 890,
+      "count": 8,
+      "durationMs": 906,
       "error": null,
       "unique": 4
     },
@@ -49,7 +49,7 @@
       "name": "free-proxy-list",
       "ok": false,
       "count": 0,
-      "durationMs": 697,
+      "durationMs": 845,
       "error": "returned 0 proxies",
       "unique": 0
     },
@@ -57,49 +57,122 @@
       "name": "freeproxy-world",
       "ok": true,
       "count": 750,
-      "durationMs": 21526,
+      "durationMs": 21492,
       "error": null,
-      "unique": 194
+      "unique": 189
     },
     {
       "name": "proxylist-org",
       "ok": true,
-      "count": 137,
-      "durationMs": 14234,
+      "count": 136,
+      "durationMs": 14060,
       "error": null,
-      "unique": 31
+      "unique": 9
     },
     {
       "name": "my-proxy",
       "ok": true,
       "count": 70,
-      "durationMs": 152,
+      "durationMs": 165,
       "error": null,
       "unique": 0
     },
     {
       "name": "spysone",
       "ok": true,
-      "count": 1420,
-      "durationMs": 28468,
+      "count": 1413,
+      "durationMs": 27996,
       "error": null,
-      "unique": 514
+      "unique": 503
     },
     {
       "name": "geonode",
       "ok": true,
       "count": 1500,
-      "durationMs": 3143,
+      "durationMs": 3126,
       "error": null,
-      "unique": 323
+      "unique": 168
     },
     {
       "name": "rcloak",
       "ok": true,
-      "count": 577573,
-      "durationMs": 32988,
+      "count": 580185,
+      "durationMs": 11482,
       "error": null,
-      "unique": 3498
+      "unique": 830
     }
-  ]
+  ],
+  "file_sizes": {
+    "output/all-1.json": 16923173,
+    "output/all-2.json": 16833085,
+    "output/all-3.json": 16979196,
+    "output/all-4.json": 17062235,
+    "output/all-5.json": 17069177,
+    "output/all-6.json": 16732401,
+    "output/all.json": 346,
+    "output/all-1.csv": 6328601,
+    "output/all-2.csv": 6233471,
+    "output/all-3.csv": 6379814,
+    "output/all-4.csv": 6462149,
+    "output/all-5.csv": 6469619,
+    "output/all-6.csv": 6333730,
+    "output/all.csv": 112,
+    "output/http-1.json": 16875825,
+    "output/http-2.json": 16852982,
+    "output/http-3.json": 10292565,
+    "output/http.json": 239,
+    "output/http-1.csv": 6279790,
+    "output/http-2.csv": 6253171,
+    "output/http-3.csv": 3845679,
+    "output/http.csv": 64,
+    "output/socks4-1.json": 17053531,
+    "output/socks4-2.json": 9374256,
+    "output/socks4.json": 207,
+    "output/socks4-1.csv": 6454274,
+    "output/socks4-2.csv": 3567406,
+    "output/socks4.csv": 50,
+    "output/socks5-1.json": 17070668,
+    "output/socks5-2.json": 14079607,
+    "output/socks5.json": 207,
+    "output/socks5-1.csv": 6472543,
+    "output/socks5-2.csv": 5334589,
+    "output/socks5.csv": 50,
+    "output/by-country/of-http.txt": 8575,
+    "output/by-country/id-http.txt": 2974,
+    "output/by-country/ru-socks5.txt": 1564,
+    "output/by-country/us-http.txt": 1536,
+    "output/by-country/vn-socks4.txt": 1319,
+    "output/by-country/ph-http.txt": 1251,
+    "output/by-country/us-socks5.txt": 1224,
+    "output/by-country/tr-http.txt": 1154,
+    "output/by-country/nl-http.txt": 1037,
+    "output/by-country/mx-http.txt": 895,
+    "output/by-country/de-http.txt": 703,
+    "output/by-country/hk-socks5.txt": 717,
+    "output/by-country/of-socks5.txt": 711,
+    "output/by-country/de-socks5.txt": 645,
+    "output/by-country/fr-http.txt": 554,
+    "output/by-country/ru-http.txt": 521,
+    "output/by-country/nl-socks5.txt": 518,
+    "output/by-country/do-http.txt": 431,
+    "output/by-country/vn-http.txt": 440,
+    "output/by-country/pe-http.txt": 408,
+    "output/by-country/bd-http.txt": 444,
+    "output/by-country/hk-http.txt": 392,
+    "output/by-country/co-http.txt": 387,
+    "output/by-country/vn-socks5.txt": 381,
+    "output/by-country/th-http.txt": 344,
+    "output/by-country/sy-http.txt": 362,
+    "output/by-country/us-socks4.txt": 369,
+    "output/by-country/ru-socks4.txt": 342,
+    "output/by-country/in-http.txt": 326,
+    "output/by-country/sg-http.txt": 283,
+    "output/by-anonymity/elite.txt": 21093,
+    "output/by-anonymity/anonymous.txt": 389,
+    "output/by-anonymity/transparent.txt": 10826,
+    "all.txt": 11197895,
+    "http.txt": 4889609,
+    "socks4.txt": 2900116,
+    "socks5.txt": 3408170
+  }
 }
