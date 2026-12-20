@@ -102,6 +102,31 @@ const GITHUB_RAW_SOURCES: &[(&str, &str)] = &[
     ("https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/http_all.txt", "http"),
     ("https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/socks4_all.txt", "socks4"),
     ("https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/main/socks5_all.txt", "socks5"),
+
+    // Added 2026-12-20 after a source survey; each URL fetch-verified.
+    // ProxyScraper/hproxy/maximilianfeix/proxmint publish tested lists;
+    // FusionProxies and MADEVAL are untested aggregations (MADEVAL rebuilds
+    // daily from 157 sources, so expect heavy overlap).
+    ("https://raw.githubusercontent.com/ProxyScraper/ProxyScraper/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/ProxyScraper/ProxyScraper/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/ProxyScraper/ProxyScraper/main/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/https.txt", "https"),
+    ("https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/hproxy-com/free-proxy-list/main/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/FusionProxies/free-proxy-list/main/proxies/http.txt", "http"),
+    ("https://raw.githubusercontent.com/FusionProxies/free-proxy-list/main/proxies/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/FusionProxies/free-proxy-list/main/proxies/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/maximilianfeix/free-proxy-list/main/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/http.txt", "http"),
+    ("https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/https.txt", "https"),
+    ("https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/proxmint/free-proxy-list/main/proxies/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/socks5.txt", "socks5"),
 ];
 
 async fn github_raw(
