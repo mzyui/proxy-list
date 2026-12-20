@@ -320,13 +320,6 @@ pub fn write_outputs(
         }
     }
 
-    let stats_file = out_dir.join("stats.json");
-    write_file(
-        &stats_file,
-        &serde_json::to_string_pretty(stats).map_err(|e| e.to_string())?,
-    )?;
-    written.push(stats_file);
-
     for (name, list) in &sets {
         for format in ["txt", "json", "csv"] {
             if root_formats.contains(format) {
@@ -334,6 +327,29 @@ pub fn write_outputs(
             }
         }
     }
+
+    // Record exact on-disk sizes: the website cannot learn them from HEAD
+    // because GitHub Pages serves gzip, so content-length there is the
+    // compressed transfer size, not the downloaded file size.
+    let mut file_sizes = serde_json::Map::new();
+    for file in &written {
+        if let Ok(meta) = std::fs::metadata(file) {
+            if let Ok(rel) = file.strip_prefix(&repo_root) {
+                file_sizes.insert(
+                    rel.to_string_lossy().replace('\\', "/"),
+                    serde_json::json!(meta.len()),
+                );
+            }
+        }
+    }
+    let mut stats = stats.clone();
+    stats["file_sizes"] = serde_json::Value::Object(file_sizes);
+    let stats_file = out_dir.join("stats.json");
+    write_file(
+        &stats_file,
+        &serde_json::to_string_pretty(&stats).map_err(|e| e.to_string())?,
+    )?;
+    written.push(stats_file);
 
     Ok(written)
 }
