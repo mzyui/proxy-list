@@ -86,7 +86,7 @@
   }
   .toast.show { opacity: 1; }
   table { width: 100%; border-collapse: collapse; font-size: .92rem; }
-  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--muted); font-weight: 600; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .ok { color: var(--green); }
@@ -110,6 +110,11 @@
   .src-links { font-size: .82rem; color: var(--muted); line-height: 1.9; }
   .src-links a { color: var(--muted); }
   details.src summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
+  @media (max-width: 560px) {
+    .table-wrap table { min-width: 0; }
+    .table-wrap th:nth-child(4), .table-wrap td:nth-child(4) { display: none; }
+    th, td { padding: 8px 6px; }
+  }
 </style>
 </head>
 <body>
