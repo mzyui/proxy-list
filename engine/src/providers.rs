@@ -127,6 +127,22 @@ const GITHUB_RAW_SOURCES: &[(&str, &str)] = &[
     ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/http.txt", "http"),
     ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/socks4.txt", "socks4"),
     ("https://raw.githubusercontent.com/MADEVAL/free-proxy-list/main/socks5.txt", "socks5"),
+
+    // Added 2026-12-20 from the acidvegas/proxytools source list survey;
+    // each URL fetch-verified the same day.
+    ("https://proxyspace.pro/http.txt", "http"),
+    ("https://proxyspace.pro/https.txt", "https"),
+    ("https://proxyspace.pro/socks4.txt", "socks4"),
+    ("https://proxyspace.pro/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt", "http"),
+    ("https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/mmpx12/proxy-list/master/socks5.txt", "socks5"),
+    ("https://raw.githubusercontent.com/proxy-free/free-proxy-list/main/http.txt", "http"),
+    ("https://raw.githubusercontent.com/proxy-free/free-proxy-list/main/socks4.txt", "socks4"),
+    ("https://raw.githubusercontent.com/proxy-free/free-proxy-list/main/socks5.txt", "socks5"),
 ];
 
 async fn github_raw(
