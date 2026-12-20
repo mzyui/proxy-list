@@ -161,6 +161,12 @@ Aggregated from these public lists — thanks to their maintainers:
 - [sunny9577/proxy-scraper](https://github.com/sunny9577/proxy-scraper)
 - [databay-labs/free-proxy-list](https://github.com/databay-labs/free-proxy-list)
 - [VPSLabCloud/VPSLab-Free-Proxy-List](https://github.com/VPSLabCloud/VPSLab-Free-Proxy-List)
+- [ProxyScraper/ProxyScraper](https://github.com/ProxyScraper/ProxyScraper)
+- [hproxy-com/free-proxy-list](https://github.com/hproxy-com/free-proxy-list)
+- [FusionProxies/free-proxy-list](https://github.com/FusionProxies/free-proxy-list)
+- [maximilianfeix/free-proxy-list](https://github.com/maximilianfeix/free-proxy-list)
+- [proxmint/free-proxy-list](https://github.com/proxmint/free-proxy-list) (CC BY 4.0)
+- [MADEVAL/free-proxy-list](https://github.com/MADEVAL/free-proxy-list)
 - [ProxyScrape](https://proxyscrape.com) · [OpenProxyList](https://openproxylist.xyz) · [rcloak](https://rcloak.com) · [GeoNode](https://geonode.com) · [ProxyNova](https://www.proxynova.com) · [ProxyScan](https://www.proxyscan.io) · [free-proxy-list.net](https://free-proxy-list.net) · [freeproxy.world](https://www.freeproxy.world) · [proxylist.org](https://proxylist.org) · [my-proxy.com](https://www.my-proxy.com) · [spys.one](https://spys.one)
 
 ## Fair use
