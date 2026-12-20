@@ -252,6 +252,24 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {{
 Anonymity levels: **transparent** (forwards your IP), **anonymous** (hides your IP
 but advertises the proxy), **elite** (does neither).
 
+## Sources
+
+Aggregated from these public lists — thanks to their maintainers:
+
+- [TheSpeedX/PROXY-List](https://github.com/TheSpeedX/PROXY-List)
+- [monosans/proxy-list](https://github.com/monosans/proxy-list)
+- [proxifly/free-proxy-list](https://github.com/proxifly/free-proxy-list)
+- [hookzof/socks5_list](https://github.com/hookzof/socks5_list)
+- [ShiftyTR/Proxy-List](https://github.com/ShiftyTR/Proxy-List)
+- [ErcinDedeoglu/proxies](https://github.com/ErcinDedeoglu/proxies)
+- [iplocate/free-proxy-list](https://github.com/iplocate/free-proxy-list)
+- [zloi-user/hideip.me](https://github.com/zloi-user/hideip.me)
+- [roosterkid/openproxylist](https://github.com/roosterkid/openproxylist)
+- [sunny9577/proxy-scraper](https://github.com/sunny9577/proxy-scraper)
+- [databay-labs/free-proxy-list](https://github.com/databay-labs/free-proxy-list)
+- [VPSLabCloud/VPSLab-Free-Proxy-List](https://github.com/VPSLabCloud/VPSLab-Free-Proxy-List)
+- [ProxyScrape](https://proxyscrape.com) · [OpenProxyList](https://openproxylist.xyz) · [rcloak](https://rcloak.com) · [GeoNode](https://geonode.com) · [ProxyNova](https://www.proxynova.com) · [ProxyScan](https://www.proxyscan.io) · [free-proxy-list.net](https://free-proxy-list.net) · [freeproxy.world](https://www.freeproxy.world) · [proxylist.org](https://proxylist.org) · [my-proxy.com](https://www.my-proxy.com) · [spys.one](https://spys.one)
+
 ## Fair use
 
 - These are **public, free, third-party** proxies. Availability changes constantly.
