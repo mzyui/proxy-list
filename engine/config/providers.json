@@ -1,14 +1,6 @@
 {
   "providers": [
     {
-      "name": "github-raw",
-      "enabled": true,
-      "type": "plaintext",
-      "timeout": 20000,
-      "retries": 3,
-      "rateLimit": { "minIntervalMs": 250 }
-    },
-    {
       "name": "proxyscrape",
       "enabled": true,
       "type": "api",
@@ -118,6 +110,14 @@
       "retries": 2,
       "rateLimit": { "minIntervalMs": 1000 },
       "endpoints": { "all": "https://rcloak.com/api/proxies/raw?protocol=all" }
+    },
+    {
+      "name": "github-raw",
+      "enabled": true,
+      "type": "plaintext",
+      "timeout": 20000,
+      "retries": 3,
+      "rateLimit": { "minIntervalMs": 250 }
     }
   ]
 }
