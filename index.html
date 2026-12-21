@@ -112,8 +112,9 @@
   details.src summary { cursor: pointer; color: var(--muted); font-size: .85rem; }
   @media (max-width: 560px) {
     .table-wrap table { min-width: 0; }
-    .table-wrap th:nth-child(4), .table-wrap td:nth-child(4) { display: none; }
-    th, td { padding: 8px 6px; }
+    th, td { padding: 8px 5px; }
+    table { font-size: .82rem; }
+    td.num, th.num { white-space: nowrap; }
   }
 </style>
 </head>
@@ -158,7 +159,7 @@ flx find SOCKS5 --file socks5.txt -l 20</code></pre>
   <div class="table-wrap">
   <table>
     <thead>
-      <tr><th>Provider</th><th>Status</th><th class="num">Collected</th><th class="num">Unique contribution</th></tr>
+      <tr><th>Provider</th><th>Status</th><th class="num">Collected</th><th class="num">Unique</th></tr>
     </thead>
     <tbody id="providers"><tr><td colspan="4">Loading…</td></tr></tbody>
   </table>
