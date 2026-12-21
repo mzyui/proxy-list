@@ -133,6 +133,20 @@
 
   <section class="stats" id="stats"></section>
 
+  <div id="working" hidden>
+    <h2>Verified working</h2>
+    <div class="card">
+      <p class="count" id="working-meta">Checked with flx…</p>
+      <div class="btns">
+        <a class="btn primary" href="working/http.txt" download>HTTP · <span id="working-http">–</span></a>
+        <a class="btn" href="working/socks5.txt" download>SOCKS5 · <span id="working-socks5">–</span></a>
+        <a class="btn" href="working/socks4.txt" download>SOCKS4 · <span id="working-socks4">–</span></a>
+      </div>
+      <p class="meta">Only the proxies that actually answered when checked — a small
+         slice of the full lists, and they die fast, so grab them fresh.</p>
+    </div>
+  </div>
+
   <h2>Download</h2>
   <div class="cards" id="cards"></div>
 
@@ -519,6 +533,26 @@ async function render() {
       <td class="num">${fmt(p.unique)}</td>
     </tr>`).join("");
 }
+
+// Verified-working subset published by the Check Proxies (flx) workflow.
+// Stays hidden until the first working/stats.json lands in the repo.
+async function loadWorking() {
+  try {
+    const w = await getJSON("working/stats.json");
+    if (!w.working_total) return;
+    const checked = new Date(w.checked_at);
+    const mins = Math.max(0, Math.round((Date.now() - checked) / 60000));
+    const ago = mins < 60 ? `${mins} min ago` : `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
+    document.getElementById("working-meta").innerHTML =
+      `<b>${fmt(w.working_total)}</b> proxies verified working with ` +
+      `<a href="https://github.com/mzyui/flx">flx</a>, checked ${ago} (${checked.toLocaleString()}).`;
+    for (const t of ["http", "socks5", "socks4"]) {
+      document.getElementById("working-" + t).textContent = fmt(w.working?.[t] ?? 0);
+    }
+    document.getElementById("working").hidden = false;
+  } catch { /* not published yet */ }
+}
+loadWorking();
 
 render().catch(err => {
   document.getElementById("meta").textContent =
