@@ -1,8 +1,10 @@
 name: Check Proxies (flx)
 
 # Validate the published lists with flx (github.com/mzyui/flx) after each
-# Proxy Updater run, and on demand. Results are uploaded as an artifact;
-# the published lists themselves are not modified.
+# Proxy Updater run, and on demand. The verified-working subset is committed
+# to working/ (with working/stats.json) so the site can offer it for direct
+# download, and also uploaded as an artifact. The full published lists
+# themselves are not modified.
 on:
   workflow_run:
     workflows: ["Proxy Updater"]
@@ -19,7 +21,7 @@ on:
         default: "5"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: check-proxies
@@ -44,10 +46,16 @@ jobs:
       - name: Install flx
         run: cargo install --git https://github.com/mzyui/flx --locked flx
 
+      # Start from an empty working/ so a failed check can never republish
+      # the previous run's lists as if they were freshly verified.
+      - name: Clear previous working lists
+        run: |
+          rm -rf working
+          mkdir -p working
+
       - name: Check HTTP proxies
         continue-on-error: true
         run: |
-          mkdir -p working
           flx --skip-version-check find HTTP \
             --files http.txt \
             --format text \
@@ -102,3 +110,40 @@ jobs:
           path: working/
           retention-days: 7
           if-no-files-found: warn
+
+      # Publish only a complete set: if any type's check produced no file,
+      # keep the previously published working/ untouched instead of
+      # replacing it with a partial result.
+      - name: Publish working lists
+        run: |
+          for t in http socks4 socks5; do
+            if [ ! -f "working/$t.txt" ]; then
+              echo "working/$t.txt missing; skipping publish"
+              exit 0
+            fi
+          done
+          python3 - <<'PY'
+          import json, datetime, pathlib
+          def count(path):
+              p = pathlib.Path(path)
+              return sum(1 for line in p.read_text().splitlines() if line.strip()) if p.exists() else 0
+          types = ["http", "socks4", "socks5"]
+          stats = {
+              "checked_at": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"),
+              "checked": {t: count(f"{t}.txt") for t in types},
+              "working": {t: count(f"working/{t}.txt") for t in types},
+          }
+          stats["working_total"] = sum(stats["working"].values())
+          pathlib.Path("working/stats.json").write_text(json.dumps(stats, indent=2) + "\n")
+          print(stats)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add working/http.txt working/socks4.txt working/socks5.txt working/stats.json
+          if git diff --cached --quiet; then
+            echo "No changes to publish"
+            exit 0
+          fi
+          git commit -m "chore: publish verified working proxies"
+          git pull --rebase origin main
+          git push
