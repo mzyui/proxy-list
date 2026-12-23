@@ -433,26 +433,49 @@ async fn free_proxy_list(
     http: &HttpClient,
     logger: &Arc<Logger>,
 ) -> Vec<Proxy> {
-    let mut out = Vec::new();
-    let selector = config
-        .selectors
+    // The site redesigned in Dec 2026: the HTML table is JS-rendered (no
+    // proxy rows in the raw HTML) and the satellite domains redirect here.
+    // It now publishes a free official TXT API with protocol://ip:port
+    // lines, rebuilt every minute.
+    let url = config
+        .endpoints
         .as_ref()
-        .and_then(|s| s.get("table"))
-        .and_then(|v| v.as_str())
-        .unwrap_or("table.table")
-        .to_string();
+        .and_then(|e| e.get("all"))
+        .map(|s| s.as_str())
+        .unwrap_or("https://free-proxy-list.net/api/free-proxy-list-protocol.txt");
     let opts = RequestOptions::from_config(config);
-    for site in config.sites.as_deref().unwrap_or(&[]) {
-        match http.get_text(&site.url, &opts).await {
-            Ok(html) => {
-                out.extend(parse_free_proxy_list(&html, &selector, &site.default_type));
-            }
-            Err(message) => {
-                logger.warn(
-                    "free-proxy-list site failed",
-                    serde_json::json!({ "url": site.url, "message": message }),
-                );
-            }
+    match http.get_text(url, &opts).await {
+        Ok(body) => parse_scheme_lines(&body, "free-proxy-list"),
+        Err(message) => {
+            logger.warn(
+                "free-proxy-list api failed",
+                serde_json::json!({ "url": url, "message": message }),
+            );
+            Vec::new()
+        }
+    }
+}
+
+/// Parse `protocol://ip:port` lines, deduplicated, tagged with `source`.
+pub fn parse_scheme_lines(body: &str, source: &str) -> Vec<Proxy> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for line in body.lines() {
+        let Some((scheme, rest)) = line.trim().split_once("://") else {
+            continue;
+        };
+        let proxy_type = match scheme {
+            "http" | "https" | "socks4" | "socks5" => scheme,
+            _ => continue,
+        };
+        let Some((ip, port)) = rest.rsplit_once(':') else {
+            continue;
+        };
+        if !seen.insert(format!("{proxy_type}://{ip}:{port}")) {
+            continue;
+        }
+        if let Some(proxy) = build_proxy(ProxyInput::new(ip, port, proxy_type, source)) {
+            out.push(proxy);
         }
     }
     out
