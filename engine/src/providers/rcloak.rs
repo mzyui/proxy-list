@@ -42,7 +42,11 @@ pub fn parse_rcloak(body: &str) -> Vec<Proxy> {
     out
 }
 
-pub(crate) async fn rcloak(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn rcloak(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     let url = config
         .endpoints
         .as_ref()

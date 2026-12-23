@@ -40,7 +40,11 @@ pub fn parse_geonode(payload: &serde_json::Value) -> Vec<Proxy> {
     out
 }
 
-pub(crate) async fn geonode(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn geonode(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     const BASE: &str = "https://proxylist.geonode.com/api/proxy-list";
     const PAGES: u32 = 3;
     const LIMIT: u32 = 500;

@@ -61,8 +61,12 @@ pub async fn fetch_provider(
 ) -> Result<Vec<Proxy>, String> {
     match config.name.as_str() {
         "github-raw" => Ok(github_raw::github_raw(config, http, logger).await),
-        "proxyscrape" => Ok(plaintext::plaintext_endpoints(config, http, logger, "proxyscrape").await),
-        "openproxylist" => Ok(plaintext::plaintext_endpoints(config, http, logger, "openproxylist").await),
+        "proxyscrape" => {
+            Ok(plaintext::plaintext_endpoints(config, http, logger, "proxyscrape").await)
+        }
+        "openproxylist" => {
+            Ok(plaintext::plaintext_endpoints(config, http, logger, "openproxylist").await)
+        }
         "proxyscan" => Ok(plaintext::proxyscan(config, http, logger).await),
         "proxynova" => Ok(proxynova::proxynova(config, http, logger).await),
         "free-proxy-list" => Ok(free_proxy_list::free_proxy_list(config, http, logger).await),

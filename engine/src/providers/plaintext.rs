@@ -30,7 +30,11 @@ pub(crate) async fn plaintext_endpoints(
     out
 }
 
-pub(crate) async fn proxyscan(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn proxyscan(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     let mut out = Vec::new();
     let base = config
         .base_url

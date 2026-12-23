@@ -19,7 +19,11 @@ pub fn parse_my_proxy(html: &str) -> Vec<Proxy> {
     out
 }
 
-pub(crate) async fn my_proxy(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn my_proxy(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     let opts = RequestOptions::from_config(config);
     match http
         .get_text("https://www.my-proxy.com/free-proxy-list.html", &opts)

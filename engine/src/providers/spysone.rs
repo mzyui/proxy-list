@@ -152,7 +152,11 @@ fn url_encode(s: &str) -> String {
     out
 }
 
-pub(crate) async fn spysone(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn spysone(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     let mut out = Vec::new();
     for path in SPYS_PATHS {
         let url = format!("https://spys.one/en/{path}/");

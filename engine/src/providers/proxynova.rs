@@ -38,7 +38,11 @@ fn value_to_string(v: Option<&serde_json::Value>) -> Option<String> {
     }
 }
 
-pub(crate) async fn proxynova(config: &ProviderConfig, http: &HttpClient, logger: &Arc<Logger>) -> Vec<Proxy> {
+pub(crate) async fn proxynova(
+    config: &ProviderConfig,
+    http: &HttpClient,
+    logger: &Arc<Logger>,
+) -> Vec<Proxy> {
     let url = config
         .endpoints
         .as_ref()
