@@ -48,17 +48,11 @@
     {
       "name": "free-proxy-list",
       "enabled": true,
-      "type": "web_scrape",
+      "type": "api",
       "timeout": 15000,
       "retries": 2,
       "rateLimit": { "minIntervalMs": 1500 },
-      "sites": [
-        { "url": "https://free-proxy-list.net/", "defaultType": "http" },
-        { "url": "https://www.sslproxies.org/", "defaultType": "https" },
-        { "url": "https://us-proxy.org/", "defaultType": "http" },
-        { "url": "https://www.socks-proxy.net/", "defaultType": "socks4" }
-      ],
-      "selectors": { "table": "table.table" }
+      "endpoints": { "all": "https://free-proxy-list.net/api/free-proxy-list-protocol.txt" }
     },
     {
       "name": "freeproxy-world",
