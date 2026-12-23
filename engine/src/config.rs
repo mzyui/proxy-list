@@ -4,7 +4,6 @@
 
 use indexmap::IndexMap;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 fn default_true() -> bool {
     true
@@ -175,13 +174,6 @@ impl Default for RateLimit {
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Site {
-    pub url: String,
-    pub default_type: String,
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ProviderConfig {
     pub name: String,
     #[serde(rename = "_comment", default)]
@@ -203,10 +195,6 @@ pub struct ProviderConfig {
     pub rate_limit: RateLimit,
     #[serde(default)]
     pub endpoints: Option<IndexMap<String, String>>,
-    #[serde(default)]
-    pub sites: Option<Vec<Site>>,
-    #[serde(default)]
-    pub selectors: Option<BTreeMap<String, serde_json::Value>>,
 }
 
 fn default_max_pages() -> i64 {
@@ -341,13 +329,6 @@ fn validate_provider(p: &ProviderConfig) -> Result<(), String> {
         for (k, v) in endpoints {
             if !is_uri(v) {
                 errors.push(format!("endpoints.{k} must be a valid uri"));
-            }
-        }
-    }
-    if let Some(sites) = &p.sites {
-        for site in sites {
-            if !is_uri(&site.url) {
-                errors.push("sites[].url must be a valid uri".into());
             }
         }
     }
