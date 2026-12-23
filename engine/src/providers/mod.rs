@@ -25,16 +25,6 @@ use crate::model::Proxy;
 use crate::safe_parse::parse_proxy_lines;
 use std::sync::Arc;
 
-// Re-exported so existing `crate::providers::<name>` paths keep working.
-pub use free_proxy_list::parse_free_proxy_list;
-pub use freeproxy_world::parse_freeproxy_world;
-pub use geonode::parse_geonode;
-pub use my_proxy::parse_my_proxy;
-pub use proxylist_org::parse_proxylist_org;
-pub use proxynova::parse_proxynova;
-pub use rcloak::parse_rcloak_line;
-pub use spysone::{parse_spys_page, spys_form_fields};
-
 pub const KNOWN_PROVIDERS: [&str; 12] = [
     "github-raw",
     "proxyscrape",

@@ -30,7 +30,7 @@ pub fn parse_proxynova(payload: &serde_json::Value) -> Vec<Proxy> {
     out
 }
 
-fn value_to_string(v: Option<&serde_json::Value>) -> Option<String> {
+pub(crate) fn value_to_string(v: Option<&serde_json::Value>) -> Option<String> {
     match v {
         Some(serde_json::Value::String(s)) => Some(s.clone()),
         Some(serde_json::Value::Number(n)) => Some(n.to_string()),

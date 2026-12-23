@@ -1,3 +1,4 @@
+use super::proxynova::value_to_string;
 use crate::config::ProviderConfig;
 use crate::fields::{build_proxy, ProxyInput};
 use crate::http_client::{HttpClient, RequestOptions};
