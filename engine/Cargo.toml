@@ -23,7 +23,7 @@ serde_json = { version = "1", features = ["preserve_order"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "net", "io-util"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
 tokio-socks = "0.5"
-webpki-roots = "0.26"
+webpki-roots = "1.0"
 
 [profile.release]
 lto = "thin"
