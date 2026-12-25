@@ -144,11 +144,354 @@ impl Parser {
     }
 }
 
+/// Safe evaluator for the JS string expressions proxynova uses to obfuscate
+/// IPs, e.g. `"1.302".split("").reverse().join("").concat(...)`,
+/// `atob("MTEy...")`, `"70.61.188".repeat(3).substring(18)`, and
+/// `[54,53].map((code) => String.fromCharCode(code-5)).join("")`.
+/// Only the constructs below are understood; anything else returns None and
+/// the caller falls back to the legacy literal/regex extraction. No
+/// untrusted code is executed.
+enum JsValue {
+    Str(String),
+    Parts(Vec<String>),
+}
+
+struct JsExprParser {
+    chars: Vec<char>,
+    pos: usize,
+}
+
+impl JsExprParser {
+    fn new(src: &str) -> Self {
+        Self {
+            chars: src.chars().collect(),
+            pos: 0,
+        }
+    }
+
+    fn skip_ws(&mut self) {
+        while self.pos < self.chars.len() && self.chars[self.pos].is_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&mut self) -> Option<char> {
+        self.skip_ws();
+        self.chars.get(self.pos).copied()
+    }
+
+    fn eat(&mut self, c: char) -> bool {
+        if self.peek() == Some(c) {
+            self.pos += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    fn expect(&mut self, c: char) -> Option<()> {
+        if self.eat(c) {
+            Some(())
+        } else {
+            None
+        }
+    }
+
+    fn ident(&mut self) -> Option<String> {
+        self.skip_ws();
+        let start = self.pos;
+        while self.pos < self.chars.len()
+            && (self.chars[self.pos].is_ascii_alphanumeric() || self.chars[self.pos] == '_')
+        {
+            self.pos += 1;
+        }
+        if start == self.pos {
+            None
+        } else {
+            Some(self.chars[start..self.pos].iter().collect())
+        }
+    }
+
+    fn string_literal(&mut self) -> Option<String> {
+        let quote = self.peek()?;
+        if quote != '"' && quote != '\'' {
+            return None;
+        }
+        self.pos += 1;
+        let mut out = String::new();
+        while self.pos < self.chars.len() {
+            let c = self.chars[self.pos];
+            self.pos += 1;
+            if c == quote {
+                return Some(out);
+            }
+            if c == '\\' {
+                let esc = *self.chars.get(self.pos)?;
+                self.pos += 1;
+                out.push(match esc {
+                    'n' => '\n',
+                    't' => '\t',
+                    'r' => '\r',
+                    other => other,
+                });
+            } else {
+                out.push(c);
+            }
+        }
+        None
+    }
+
+    /// Arithmetic argument up to ',' or ')', evaluated with safe_arithmetic.
+    fn arithmetic_arg(&mut self) -> Option<f64> {
+        self.skip_ws();
+        let start = self.pos;
+        let mut depth = 0i32;
+        while self.pos < self.chars.len() {
+            let c = self.chars[self.pos];
+            if c == '(' {
+                depth += 1;
+            } else if c == ')' {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            } else if (c == ',' || c == ']') && depth == 0 {
+                break;
+            }
+            self.pos += 1;
+        }
+        let expr: String = self.chars[start..self.pos].iter().collect();
+        safe_arithmetic(expr.trim())
+    }
+
+    fn primary(&mut self) -> Option<JsValue> {
+        match self.peek()? {
+            '"' | '\'' => Some(JsValue::Str(self.string_literal()?)),
+            '(' => {
+                self.pos += 1;
+                let v = self.expr()?;
+                self.expect(')')?;
+                Some(v)
+            }
+            '[' => {
+                // [n, n, ...].map((code) => String.fromCharCode(code-K)).join("")
+                self.pos += 1;
+                let mut codes = Vec::new();
+                loop {
+                    if self.eat(']') {
+                        break;
+                    }
+                    codes.push(self.arithmetic_arg()?);
+                    if self.eat(']') {
+                        break;
+                    }
+                    self.expect(',')?;
+                }
+                self.expect('.')?;
+                if self.ident()? != "map" {
+                    return None;
+                }
+                self.expect('(')?;
+                // (code) => String.fromCharCode(code<op>arith) — parameter
+                // name and offset are read, not assumed.
+                self.expect('(')?;
+                let param = self.ident()?;
+                self.expect(')')?;
+                if !(self.eat('=') && self.eat('>')) {
+                    return None;
+                }
+                if self.ident()? != "String" {
+                    return None;
+                }
+                self.expect('.')?;
+                if self.ident()? != "fromCharCode" {
+                    return None;
+                }
+                self.expect('(')?;
+                if self.ident()? != param {
+                    return None;
+                }
+                // Optional offset: + arith / - arith, where arith may
+                // itself contain operators; read to the closing paren.
+                let offset = if matches!(self.peek(), Some('+') | Some('-')) {
+                    let sign = if self.eat('-') {
+                        -1.0
+                    } else {
+                        self.eat('+');
+                        1.0
+                    };
+                    sign * self.arithmetic_arg()?
+                } else {
+                    0.0
+                };
+                self.expect(')')?; // fromCharCode(
+                self.expect(')')?; // map(
+                                   // JS map returns an array; the payload then calls .join("").
+                let mut parts = Vec::new();
+                for code in codes {
+                    let v = code + offset;
+                    if !(0.0..=0x10FFFF as f64).contains(&v) || v.fract() != 0.0 {
+                        return None;
+                    }
+                    parts.push(char::from_u32(v as u32)?.to_string());
+                }
+                Some(JsValue::Parts(parts))
+            }
+            c if c.is_ascii_alphabetic() => {
+                let name = self.ident()?;
+                match name.as_str() {
+                    "atob" => {
+                        self.expect('(')?;
+                        let encoded = self.string_literal()?;
+                        self.expect(')')?;
+                        let bytes = STANDARD.decode(encoded.trim()).ok()?;
+                        Some(JsValue::Str(String::from_utf8(bytes).ok()?))
+                    }
+                    "String" => {
+                        self.expect('.')?;
+                        if self.ident()? != "fromCharCode" {
+                            return None;
+                        }
+                        self.expect('(')?;
+                        let mut out = String::new();
+                        loop {
+                            let v = self.arithmetic_arg()?;
+                            if !(0.0..=0x10FFFF as f64).contains(&v) || v.fract() != 0.0 {
+                                return None;
+                            }
+                            out.push(char::from_u32(v as u32)?);
+                            if self.eat(')') {
+                                break;
+                            }
+                            self.expect(',')?;
+                        }
+                        Some(JsValue::Str(out))
+                    }
+                    _ => None,
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn term(&mut self) -> Option<JsValue> {
+        let mut value = self.primary()?;
+        loop {
+            if !self.eat('.') {
+                return Some(value);
+            }
+            let method = self.ident()?;
+            self.expect('(')?;
+            value = match (method.as_str(), value) {
+                ("substring" | "slice", JsValue::Str(s)) => {
+                    let chars: Vec<char> = s.chars().collect();
+                    let len = chars.len() as i64;
+                    let norm = |v: f64| -> i64 {
+                        let v = v as i64;
+                        if method == "slice" && v < 0 {
+                            (len + v).max(0)
+                        } else {
+                            v.clamp(0, len)
+                        }
+                    };
+                    let mut a = norm(self.arithmetic_arg()?);
+                    let mut b = if self.eat(',') {
+                        norm(self.arithmetic_arg()?)
+                    } else {
+                        len
+                    };
+                    self.expect(')')?;
+                    if method == "substring" && a > b {
+                        std::mem::swap(&mut a, &mut b);
+                    }
+                    JsValue::Str(chars[a as usize..b.max(a) as usize].iter().collect())
+                }
+                ("concat", JsValue::Str(mut s)) => {
+                    loop {
+                        match self.expr()? {
+                            JsValue::Str(part) => s.push_str(&part),
+                            JsValue::Parts(_) => return None,
+                        }
+                        if self.eat(')') {
+                            break;
+                        }
+                        self.expect(',')?;
+                    }
+                    JsValue::Str(s)
+                }
+                ("split", JsValue::Str(s)) => {
+                    let sep = self.string_literal()?;
+                    self.expect(')')?;
+                    if sep.is_empty() {
+                        JsValue::Parts(s.chars().map(|c| c.to_string()).collect())
+                    } else {
+                        JsValue::Parts(s.split(&sep).map(str::to_string).collect())
+                    }
+                }
+                ("reverse", JsValue::Parts(mut parts)) => {
+                    self.expect(')')?;
+                    parts.reverse();
+                    JsValue::Parts(parts)
+                }
+                ("join", JsValue::Parts(parts)) => {
+                    let sep = self.string_literal()?;
+                    self.expect(')')?;
+                    JsValue::Str(parts.join(&sep))
+                }
+                ("repeat", JsValue::Str(s)) => {
+                    let n = self.arithmetic_arg()?;
+                    self.expect(')')?;
+                    if !(0.0..=100.0).contains(&n) || s.len() * (n as usize) > 4096 {
+                        return None;
+                    }
+                    JsValue::Str(s.repeat(n as usize))
+                }
+                _ => return None,
+            };
+        }
+    }
+
+    fn expr(&mut self) -> Option<JsValue> {
+        let mut value = self.term()?;
+        while self.eat('+') {
+            let rhs = self.term()?;
+            value = match (value, rhs) {
+                (JsValue::Str(mut a), JsValue::Str(b)) => {
+                    a.push_str(&b);
+                    JsValue::Str(a)
+                }
+                _ => return None,
+            };
+        }
+        Some(value)
+    }
+}
+
+/// Evaluate a proxynova obfuscated-IP expression; Some only when the whole
+/// input parses and yields a string.
+fn eval_obfuscated_ip_expr(s: &str) -> Option<String> {
+    if s.len() > 4096 {
+        return None;
+    }
+    let mut parser = JsExprParser::new(s);
+    match parser.expr()? {
+        JsValue::Str(out) if parser.peek().is_none() => Some(out),
+        _ => None,
+    }
+}
+
 /// Extract an IPv4 address from an obfuscated proxynova `ip` field.
 pub fn parse_obfuscated_ip(raw: Option<&str>) -> Option<String> {
     let s = raw?.trim();
     if !s.is_empty() && s.chars().all(|c| c.is_ascii_digit() || c == '.') {
         return Some(s.to_string());
+    }
+    // Current payloads obfuscate with JS string expressions; evaluate them
+    // safely before falling back to literal concatenation / regex.
+    if let Some(evaluated) = eval_obfuscated_ip_expr(s) {
+        if !evaluated.is_empty() && evaluated.chars().all(|c| c.is_ascii_digit() || c == '.') {
+            return Some(evaluated);
+        }
     }
     // Concatenated quoted literals: 'a' + "b" + 'c'
     let mut literals = Vec::new();
@@ -396,6 +739,32 @@ mod tests {
             parse_obfuscated_ip(Some("foo 9.9.9.9 bar")).as_deref(),
             Some("9.9.9.9")
         );
+        // Real expressions from the Dec 2026 proxynova payload.
+        for (expr, ip) in [
+            (
+                r#""1.302".split("").reverse().join("").concat(".42.7.27".substring(2-1, 9-4)).concat("152.1.521".substring(6-2, 4+4))"#,
+                "203.142.71.52",
+            ),
+            (
+                r#"[54,53,56,51,59].map((code) => String.fromCharCode(code-5)).join("").concat("9.74.6".split("").reverse().join(""))"#,
+                "103.66.47.9",
+            ),
+            (
+                r#""154.73.29.205557.294.2".substring(0+0, 11+2)"#,
+                "154.73.29.205",
+            ),
+            (r#"atob("MTEyLjc4LjE3Ni4yMTQ=")"#, "112.78.176.214"),
+            (
+                r#""70.61.188".repeat(3).substring(18).concat(".34".repeat(3).substring(6))"#,
+                "70.61.188.34",
+            ),
+        ] {
+            assert_eq!(
+                parse_obfuscated_ip(Some(expr)).as_deref(),
+                Some(ip),
+                "{expr}"
+            );
+        }
         assert_eq!(parse_obfuscated_ip(Some("nothing here")), None);
         assert_eq!(parse_obfuscated_ip(None), None);
     }
