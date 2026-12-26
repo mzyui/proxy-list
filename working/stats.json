@@ -1,14 +1,14 @@
 {
-  "checked_at": "2026-12-26T06:54:53.504252Z",
+  "checked_at": "2026-12-26T10:34:51.313864Z",
   "checked": {
-    "http": 286225,
-    "socks4": 160396,
-    "socks5": 190819
+    "http": 286178,
+    "socks4": 160591,
+    "socks5": 191091
   },
   "working": {
-    "http": 1550,
-    "socks4": 22,
-    "socks5": 149
+    "http": 966,
+    "socks4": 32,
+    "socks5": 162
   },
-  "working_total": 1721
+  "working_total": 1160
 }
