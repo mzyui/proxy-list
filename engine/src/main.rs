@@ -61,8 +61,17 @@ async fn run(logger: &Arc<Logger>) -> Result<serde_json::Value, String> {
 
     // Per-source raw counts before dedupe consumes the list.
     let mut src_raw: HashMap<String, usize> = HashMap::new();
+    // Distinct proxies per source on its own, ignoring other providers.
+    // `unique` below is first-wins contribution in config order, which
+    // makes late providers (github-raw) look tiny; distinct shows what
+    // each source would carry alone.
+    let mut src_keys: HashMap<String, std::collections::HashSet<String>> = HashMap::new();
     for p in &scraped {
         *src_raw.entry(p.source.clone()).or_default() += 1;
+        src_keys
+            .entry(p.source.clone())
+            .or_default()
+            .insert(model::proxy_key(p));
     }
     let scraped_total = scraped.len();
     let unique = model::deduplicate(scraped);
@@ -105,6 +114,7 @@ async fn run(logger: &Arc<Logger>) -> Result<serde_json::Value, String> {
 
     for r in results.iter_mut() {
         r.unique = *src_unique.get(&r.name).unwrap_or(&0);
+        r.distinct = src_keys.get(&r.name).map_or(0, |keys| keys.len());
     }
 
     let unique_total = unique.len();

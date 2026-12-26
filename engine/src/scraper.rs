@@ -24,6 +24,7 @@ fn provider_result(name: String, count: usize, duration_ms: u128) -> ProviderRes
         duration_ms,
         error: (count == 0).then(|| "returned 0 proxies".to_string()),
         unique: 0,
+        distinct: 0,
     }
 }
 
@@ -79,6 +80,7 @@ pub async fn scrape_all(
                         duration_ms: 0,
                         error: Some("not implemented".into()),
                         unique: 0,
+                        distinct: 0,
                     },
                 );
             }
@@ -149,6 +151,7 @@ pub async fn scrape_all(
                             duration_ms,
                             error: Some(message),
                             unique: 0,
+                            distinct: 0,
                         },
                     )
                 }
@@ -171,6 +174,7 @@ pub async fn scrape_all(
                         duration_ms: 0,
                         error: Some(e.to_string()),
                         unique: 0,
+                        distinct: 0,
                     },
                 ));
             }

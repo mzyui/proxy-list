@@ -22,6 +22,11 @@ pub struct ProviderResult {
     pub duration_ms: u128,
     pub error: Option<String>,
     pub unique: usize,
+    /// Distinct proxies this provider itself returned, ignoring other
+    /// providers. `unique` is first-wins contribution, so a provider late
+    /// in config order (github-raw) looks tiny there even when it carries
+    /// most of the list on its own; `distinct` shows its standalone size.
+    pub distinct: usize,
 }
 
 pub fn proxy_key(proxy: &Proxy) -> String {
